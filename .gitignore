@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+.toolchain/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.keystore
+testes-*/
+build/
+*.apk
+*.idsig
+logo-options/
+tsconfig.tsbuildinfo

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUMBLEE BEE TV — teu player, do teu jeito</title>
+<meta name="description" content="Player IPTV para Android TV e celular: perfis com tema próprio, canais sem duplicar, qualidade escolhida dentro do player e guia de programação.">
+<style>
+  :root{--bg:#070707;--panel:#141414;--line:#262626;--text:#f5f5f5;--muted:#b8b8b8;--bee:#ffc400;--bee2:#ff8f00}
+  *{box-sizing:border-box;margin:0}
+  body{background:radial-gradient(900px 500px at 50% -10%,#2a2000 0%,var(--bg) 60%);color:var(--text);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 20px 70px}
+  header{text-align:center;padding:64px 0 30px}
+  .logo{width:150px;height:150px;border-radius:50%;object-fit:cover;
+        box-shadow:0 0 0 3px var(--bee),0 18px 50px rgba(255,196,0,.25)}
+  h1{font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.14em;margin:26px 0 4px;font-weight:800}
+  h1 .bee{color:var(--bee)}
+  .tag{color:var(--muted);font-size:1.12rem;max-width:620px;margin:10px auto 0}
+  .cta{display:inline-block;margin-top:30px;background:linear-gradient(135deg,var(--bee),var(--bee2));
+       color:#111;font-weight:800;font-size:1.05rem;padding:15px 34px;border-radius:999px;
+       text-decoration:none;box-shadow:0 12px 34px rgba(255,160,0,.35)}
+  .cta:hover{filter:brightness(1.07)}
+  .ver{display:block;margin-top:12px;color:var(--muted);font-size:.92rem}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin:52px 0 8px}
+  .shots figure{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .shots img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+  .shots figcaption{padding:12px 16px;color:var(--muted);font-size:.95rem}
+  h2{text-align:center;font-size:1.7rem;margin:58px 0 24px;letter-spacing:.04em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .card h3{color:var(--bee);font-size:1.05rem;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:.98rem}
+  .note{max-width:760px;margin:52px auto 0;background:var(--panel);border:1px solid var(--line);
+        border-radius:18px;padding:24px;color:var(--muted)}
+  .note strong{color:var(--text)}
+  footer{text-align:center;color:#777;margin-top:56px;font-size:.92rem}
+  footer a{color:var(--bee);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="logo.png" alt="Logo do BUMBLEE BEE TV: robô abelha amarelo e preto dentro de um círculo com play">
+    <h1>BUMBLEE <span class="bee">BEE TV</span></h1>
+    <p class="tag">Teu player IPTV para TV box e celular. Rápido, sem propaganda,
+      com perfis pra família inteira e a qualidade do canal na tua mão.</p>
+    <a class="cta" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar o app (Android)</a>
+    <span class="ver">Versão atual: 9.23 · Android TV e celular · atualiza sozinho pelo app</span>
+  </header>
+
+  <section class="shots">
+    <figure><img src="img/home.png" alt="Tela inicial com círculos de TV ao vivo, Guia, Filmes e Séries">
+      <figcaption>Home em círculos, tema por perfil e tudo a um clique do controle.</figcaption></figure>
+    <figure><img src="img/ao-vivo.png" alt="Lista de canais com prévia e guia de programação ao lado">
+      <figcaption>Canais com prévia tocando e o que tá passando agora, sem sair da lista.</figcaption></figure>
+    <figure><img src="img/filmes.png" alt="Grade de filmes com capas e categorias">
+      <figcaption>Filmes e séries com capas, categorias e abertura rápida.</figcaption></figure>
+  </section>
+
+  <h2>Por que o BEE?</h2>
+  <section class="grid">
+    <div class="card"><h3>Sem canal duplicado</h3>
+      <p>Junta várias listas num catálogo só. O mesmo canal aparece uma vez —
+      e dentro do player tu escolhe a cópia: FHD, HD, SD ou reserva.</p></div>
+    <div class="card"><h3>Perfis de verdade</h3>
+      <p>Até 4 perfis, adulto ou criança, cada um com avatar, tema, favoritos
+      e histórico próprios. O perfil do pai não mistura com o do filho.</p></div>
+    <div class="card"><h3>Feito pra box fraca</h3>
+      <p>Nasceu testando numa box de 1 GB de RAM. Catálogo pré-carregado,
+      guia em segundo plano e nada de esperar spinner pra assistir.</p></div>
+    <div class="card"><h3>Dois motores de vídeo</h3>
+      <p>Motor nativo e VLC no mesmo app, com ajuste de imagem de verdade:
+      brilho, contraste, cor e nitidez aplicados no vídeo.</p></div>
+    <div class="card"><h3>Guia de programação</h3>
+      <p>O que tá passando agora e a seguir, direto na lista de canais e na
+      tela do guia — com o horário certo do programa.</p></div>
+    <div class="card"><h3>Zero propaganda</h3>
+      <p>Sem anúncio, sem tela de venda, sem botão falso. Abriu, escolheu o
+      perfil, assistiu.</p></div>
+  </section>
+
+  <div class="note">
+    <strong>Como usar:</strong> baixa o APK, instala na TV box ou no celular e
+    entra com a tua conta Xtream Codes, EZServer, FastoCloud ou lista M3U em
+    <strong>Conta → Adicionar conta</strong>. O app não fornece canais nem
+    conteúdo — ele é só o player da tua lista autorizada. As atualizações
+    chegam pelo próprio app, em Configurações → Atualizar app.
+  </div>
+
+  <footer>
+    BUMBLEE BEE TV · feito por
+    <a href="https://github.com/fernandofsantosdev-source">Fernando Fernandes Santos</a> ·
+    código em <a href="https://github.com/fernandofsantosdev-source/bee-tv">github.com/fernandofsantosdev-source/bee-tv</a>
+  </footer>
+</div>
+</body>
+</html>
