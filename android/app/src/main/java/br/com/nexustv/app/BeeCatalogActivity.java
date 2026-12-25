@@ -189,6 +189,7 @@ public class BeeCatalogActivity extends Activity {
     private GridAdapter gridAdapter;
     private FrameLayout detailOverlay;
     private Item detailItem;
+    private boolean returnedFromPlayer = false;
     private boolean finished = false;
     private Runnable pendingFilter;
     private ExoPlayer previewPlayer;
@@ -246,6 +247,17 @@ public class BeeCatalogActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Voltou do player com o detalhe aberto: reabre atualizado
+        // (check de assistido, botao Continuar) em vez de cair na grade.
+        if (returnedFromPlayer) {
+            returnedFromPlayer = false;
+            if (detailOverlay != null
+                    && detailOverlay.getVisibility() == View.VISIBLE
+                    && detailItem != null) {
+                watchedCache = null;
+                openDetail(detailItem);
+            }
+        }
         if ("live".equals(kind) && previewItem != null
                 && previewPlayer == null && !finished) {
             schedulePreview(previewItem);
@@ -1768,14 +1780,10 @@ public class BeeCatalogActivity extends Activity {
                     boolean started = nwo != null && nwo.optDouble("pos", 0) > 30;
                     playBtn.setText((started ? "▶   CONTINUAR T" : "▶   ASSISTIR T")
                         + nextFinal.season + " E" + nextFinal.num);
-                    playBtn.setOnClickListener(v -> {
-                        closeDetail();
-                        playEpisode(item, nextFinal, eps);
-                    });
+                    playBtn.setOnClickListener(v -> playEpisode(item, nextFinal, eps));
                 } else if (playBtn != null) {
                     playBtn.setText("✓   SÉRIE ASSISTIDA — REVER DO INÍCIO");
                     playBtn.setOnClickListener(v -> {
-                        closeDetail();
                         if (!eps.isEmpty()) playEpisode(item, eps.get(0), eps);
                     });
                 }
@@ -1817,10 +1825,7 @@ public class BeeCatalogActivity extends Activity {
                 if (hasFocus) d.setStroke(dp(3), Color.WHITE);
                 play.setBackground(d);
             });
-            play.setOnClickListener(v -> {
-                closeDetail();
-                playItem(item, item.url, 0);
-            });
+            play.setOnClickListener(v -> playItem(item, item.url, 0));
             LinearLayout playRow = new LinearLayout(this);
             playRow.setOrientation(LinearLayout.HORIZONTAL);
             playRow.addView(play, new LinearLayout.LayoutParams(0, dp(54), 1f));
@@ -2117,6 +2122,7 @@ public class BeeCatalogActivity extends Activity {
 
     private void playItem(Item item, String url, int attempt,
             String[] queueUrls, String[] queueTitles, int queueIndex, boolean triedVlc) {
+        returnedFromPlayer = true;
         stopPreview();
         if ("live".equals(item.kind) && gridAdapter != null
                 && gridAdapter.items != null && !gridAdapter.items.isEmpty()) {
@@ -2949,7 +2955,6 @@ public class BeeCatalogActivity extends Activity {
             });
             holder.itemView.setOnClickListener(v -> {
                 Item series = detailItem;
-                closeDetail();
                 if (series != null) {
                     playEpisode(series, ep,
                         allEpisodes.isEmpty() ? episodes : allEpisodes);

@@ -1,6 +1,6 @@
 {
-  "versionCode": 89,
-  "versionName": "9.27",
-  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.27/BEE-TV-release.apk",
-  "notes": "Detalhe de serie em duas colunas: lista de episodios em altura total com rolagem no controle, temporadas selecionaveis ao focar, Continuar, assistidos marcados, favoritos que ficam."
+  "versionCode": 90,
+  "versionName": "9.28",
+  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.28/BEE-TV-release.apk",
+  "notes": "Voltar do player agora volta pro detalhe da serie/filme atualizado (assistidos e Continuar), nao pra grade. Serie em duas colunas com rolagem e temporadas."
 }
