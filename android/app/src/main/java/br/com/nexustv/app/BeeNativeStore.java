@@ -526,9 +526,9 @@ public class BeeNativeStore {
             String nextHist = read(context, "history-" + profileKey(next) + ".json");
             write(context, "favorites.json", nextFav != null ? nextFav : "[]");
             write(context, "history.json", nextHist != null ? nextHist : "[]");
-            JSONObject root = catalogJson(context);
-            root.put("history", new JSONArray(nextHist != null ? nextHist : "[]"));
-            write(context, "catalog.json", root.toString());
+            // NAO reescreve catalog.json: invalidava o cache e forcava
+            // reparse de 43 mil itens a cada troca de perfil (travamento).
+            // history.json do perfil e a fonte autoritativa do historico.
         } catch (Exception ignored) {}
         context.getSharedPreferences("bee-native", Context.MODE_PRIVATE).edit()
             .putString("currentProfile", next).apply();

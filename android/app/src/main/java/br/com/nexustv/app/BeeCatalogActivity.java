@@ -1154,6 +1154,7 @@ public class BeeCatalogActivity extends Activity {
                 }
                 String histJson = readFile("history.json");
                 if (histJson != null) {
+                    historyPos.clear();
                     JSONArray histArr = new JSONArray(histJson);
                     for (int i = 0; i < histArr.length(); i++) {
                         JSONObject o = histArr.optJSONObject(i);

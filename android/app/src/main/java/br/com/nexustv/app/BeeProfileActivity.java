@@ -399,33 +399,41 @@ public class BeeProfileActivity extends Activity {
     }
 
     private void showWelcome(String name) {
+        // Cor do perfil escolhido, nao a do perfil anterior.
+        String[] theme = BeeTheme.themeForProfile(this, name);
+        boolean light = "branco".equals(theme[0]);
+        int wAccent = Color.parseColor(theme[2]);
+        int wText = light ? 0xFF111116 : Color.WHITE;
+        int wMuted = light ? 0xFF5A5A64 : 0xFFA8A8A8;
         FrameLayout welcome = new FrameLayout(this);
-        welcome.setBackgroundColor(BeeTheme.bg(this));
+        welcome.setBackgroundColor(light ? 0xFFF4F4F6
+            : BeeTheme.shade(wAccent, 21));
         welcome.setClickable(true);
         welcome.setFocusable(true);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        TextView logo = text("BUMBLEE  BEE TV", accent, 15, true);
+        TextView logo = text("BUMBLEE  BEE TV", wAccent, 15, true);
         logo.setGravity(Gravity.CENTER);
         logo.setLetterSpacing(0.3f);
         box.addView(logo);
-        TextView hello = text("Bem-vindo, " + name, BeeTheme.text(this), 40, true);
+        TextView hello = text("Bem-vindo, " + name, wText, 40, true);
+        hello.setSingleLine(false);
         hello.setGravity(Gravity.CENTER);
         hello.setPadding(0, dp(18), 0, 0);
         box.addView(hello);
-        TextView sub = text("preparando teu conteúdo…", BeeTheme.muted(this), 16, false);
+        TextView sub = text("preparando teu conteúdo…", wMuted, 16, false);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(10), 0, dp(26));
         box.addView(sub);
         android.widget.ProgressBar bar = new android.widget.ProgressBar(
             this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
-        bar.getIndeterminateDrawable().setColorFilter(accent,
+        bar.getIndeterminateDrawable().setColorFilter(wAccent,
             android.graphics.PorterDuff.Mode.SRC_IN);
         box.addView(bar, new LinearLayout.LayoutParams(dp(280), dp(6)));
         welcome.addView(box, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         root.addView(welcome, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -664,6 +672,16 @@ public class BeeProfileActivity extends Activity {
                 hasFocus ? accent : BeeTheme.border(this), hasFocus ? 2 : 1)));
         // EditText engole o DPAD_DOWN (cursor): sem isto o controle
         // ficava preso no nome e nao chegava em avatar/tema.
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager)
+                    getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+            View next = v.getRootView().findViewById(9310);
+            if (next != null) next.requestFocus();
+            return true;
+        });
         input.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) {
                 return false;
