@@ -1078,12 +1078,28 @@ public class BeeCatalogActivity extends Activity {
      *  (tela de perfis/home), pra entrar em TV AO VIVO/FILMES/SERIES
      *  sem esperar o parse de dezenas de milhares de itens. */
     public static void preload(android.content.Context ctx) {
-        if (preloading || ctx == null) return;
+        preload(ctx, null);
+    }
+
+    public static void preload(android.content.Context ctx, Runnable onCatalogReady) {
+        if (ctx == null) return;
+        if (preloading) {
+            if (onCatalogReady != null) {
+                new Thread(() -> {
+                    while (preloading) {
+                        try { Thread.sleep(80); } catch (Exception ignored) {}
+                    }
+                    onCatalogReady.run();
+                }, "bee-preload-wait").start();
+            }
+            return;
+        }
         final File dir = ctx.getFilesDir();
         final long catalogStamp = stampOf(dir, "catalog.json");
         final long epgStamp = stampOf(dir, "epg.json");
         if (cachedAll != null && catalogStamp == cachedCatalogStamp
                 && cachedEpg != null && epgStamp == cachedEpgStamp) {
+            if (onCatalogReady != null) onCatalogReady.run();
             return;
         }
         preloading = true;
@@ -1100,6 +1116,7 @@ public class BeeCatalogActivity extends Activity {
             } catch (Exception ignored) {
             } finally {
                 preloading = false;
+                if (onCatalogReady != null) onCatalogReady.run();
             }
             // Guia depois, sem disputar CPU com a abertura das secoes.
             if (cachedEpg == null || epgStamp != cachedEpgStamp) {

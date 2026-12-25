@@ -1,6 +1,6 @@
 {
-  "versionCode": 92,
-  "versionName": "9.30",
-  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.30/BEE-TV-release.apk",
-  "notes": "Auditoria: rolagem rapida nao estoura mais a memoria (241MB -> 111MB no teste), voltar do player volta pra serie, PIN do Wi-Fi com limite de tentativas, EPG malformado nao derruba a tela."
+  "versionCode": 95,
+  "versionName": "9.33",
+  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.33/BEE-TV-release.apk",
+  "notes": "Bem-vindo com nome ao trocar de perfil (lista pre-carrega antes), formulario de perfil navegavel no controle (nome, tipo, avatar, tema, salvar), memoria da grade e voltar pra serie."
 }

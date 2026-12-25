@@ -367,16 +367,74 @@ public class BeeProfileActivity extends Activity {
         return card;
     }
 
+    private boolean choosing = false;
+
     private void choose(String name) {
-        BeeNativeStore.switchProfile(this, name);
-        Intent home = new Intent(this, BeeHomeActivity.class);
-        home.putExtra("profileChosen", true);
-        home.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
-            | Intent.FLAG_ACTIVITY_SINGLE_TOP
-            | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        startActivity(home);
-        overridePendingTransition(0, 0);
-        finish();
+        if (choosing) return;
+        choosing = true;
+        showWelcome(name);
+        long startedAt = System.currentTimeMillis();
+        // Trocar de perfil le/reescreve arquivos grandes: fora da tela,
+        // com o Bem-vindo segurando a transicao e a lista pre-carregando.
+        new Thread(() -> {
+            BeeNativeStore.switchProfile(this, name);
+            BeeCatalogActivity.preload(this, () -> {
+                long wait = 2600 - (System.currentTimeMillis() - startedAt);
+                if (wait > 0) {
+                    try { Thread.sleep(wait); } catch (Exception ignored) {}
+                }
+                runOnUiThread(() -> {
+                    Intent home = new Intent(this, BeeHomeActivity.class);
+                    home.putExtra("profileChosen", true);
+                    home.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                    startActivity(home);
+                    overridePendingTransition(android.R.anim.fade_in,
+                        android.R.anim.fade_out);
+                    finish();
+                });
+            });
+        }, "bee-switch-profile").start();
+    }
+
+    private void showWelcome(String name) {
+        FrameLayout welcome = new FrameLayout(this);
+        welcome.setBackgroundColor(BeeTheme.bg(this));
+        welcome.setClickable(true);
+        welcome.setFocusable(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        TextView logo = text("BUMBLEE  BEE TV", accent, 15, true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setLetterSpacing(0.3f);
+        box.addView(logo);
+        TextView hello = text("Bem-vindo, " + name, BeeTheme.text(this), 40, true);
+        hello.setGravity(Gravity.CENTER);
+        hello.setPadding(0, dp(18), 0, 0);
+        box.addView(hello);
+        TextView sub = text("preparando teu conteúdo…", BeeTheme.muted(this), 16, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(10), 0, dp(26));
+        box.addView(sub);
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(
+            this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(true);
+        bar.getIndeterminateDrawable().setColorFilter(accent,
+            android.graphics.PorterDuff.Mode.SRC_IN);
+        box.addView(bar, new LinearLayout.LayoutParams(dp(280), dp(6)));
+        welcome.addView(box, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        root.addView(welcome, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+        box.setAlpha(0f);
+        box.setScaleX(0.96f);
+        box.setScaleY(0.96f);
+        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).start();
+        welcome.requestFocus();
     }
 
     // ---------- Adicionar / editar perfil ----------
@@ -422,6 +480,12 @@ public class BeeProfileActivity extends Activity {
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setFocusable(true);
                 cell.setClickable(true);
+                cell.setId(9320 + index);
+                cell.setNextFocusUpId(index < 5 ? 9310 : 9320 + index - 5);
+                cell.setNextFocusDownId(index < 5
+                    ? 9320 + index + 5 : 9340 + Math.min(col, 3));
+                cell.setNextFocusLeftId(9320 + rowIdx * 5 + Math.max(0, col - 1));
+                cell.setNextFocusRightId(9320 + rowIdx * 5 + Math.min(4, col + 1));
                 cell.setPadding(dp(6), dp(4), dp(6), dp(2));
                 BeeAvatarView disc = new BeeAvatarView(this, index);
                 disc.setStyle(style);
@@ -490,6 +554,12 @@ public class BeeProfileActivity extends Activity {
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setFocusable(true);
             chip.setClickable(true);
+            int chipIdx = idx - 1;
+            chip.setId(9340 + chipIdx);
+            chip.setNextFocusUpId(chipIdx < 4 ? 9325 + chipIdx : 9340 + chipIdx - 4);
+            chip.setNextFocusDownId(chipIdx < 4 ? 9340 + chipIdx + 4 : 9361);
+            chip.setNextFocusLeftId(9340 + Math.max(0, chipIdx - 1));
+            chip.setNextFocusRightId(9340 + Math.min(7, chipIdx + 1));
             chip.setPadding(dp(12), dp(5), dp(14), dp(5));
             TextView dot = text("●", own, 15, true);
             chip.addView(dot);
@@ -542,7 +612,9 @@ public class BeeProfileActivity extends Activity {
         String[][] types = {{"adulto", "Adulto — avatares sérios"},
             {"crianca", "Criança — avatares coloridos"}};
         java.util.List<Button> buttons = new java.util.ArrayList<>();
+        int typeIdx = 0;
         for (String[] type : types) {
+            final int ti = typeIdx++;
             Button button = pillButton(type[1], v -> {
                 selectedType[0] = type[0];
                 for (Button other : buttons) {
@@ -558,6 +630,11 @@ public class BeeProfileActivity extends Activity {
                 button.setBackground(rounded(BeeTheme.shade(accent, 64), 99,
                     accent, 2));
             }
+            button.setId(9310 + ti);
+            button.setNextFocusUpId(9300);
+            button.setNextFocusDownId(ti == 0 ? 9321 : 9323);
+            button.setNextFocusLeftId(9310);
+            button.setNextFocusRightId(9311);
             buttons.add(button);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -570,6 +647,8 @@ public class BeeProfileActivity extends Activity {
 
     private EditText nameField(String hint, String value) {
         EditText input = new EditText(this);
+        input.setId(9300);
+        input.setNextFocusDownId(9310);
         input.setHint(hint);
         input.setHintTextColor(BeeTheme.muted(this));
         input.setText(value);
@@ -583,6 +662,19 @@ public class BeeProfileActivity extends Activity {
         input.setOnFocusChangeListener((v, hasFocus) ->
             input.setBackground(rounded(BeeTheme.fieldBg(this), 14,
                 hasFocus ? accent : BeeTheme.border(this), hasFocus ? 2 : 1)));
+        // EditText engole o DPAD_DOWN (cursor): sem isto o controle
+        // ficava preso no nome e nao chegava em avatar/tema.
+        input.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                View next = v.getRootView().findViewById(9310);
+                if (next != null) next.requestFocus();
+                return true;
+            }
+            return false;
+        });
         return input;
     }
 
@@ -660,6 +752,7 @@ public class BeeProfileActivity extends Activity {
         actions.setGravity(Gravity.CENTER);
         actions.setPadding(0, dp(8), 0, 0);
         Button cancel = pillButton("Cancelar", v -> hidePanel());
+        cancel.setId(9360); cancel.setNextFocusUpId(9344); cancel.setNextFocusRightId(9361);
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
             dp(190), ViewGroup.LayoutParams.WRAP_CONTENT);
         cancelLp.rightMargin = dp(14);
@@ -691,6 +784,7 @@ public class BeeProfileActivity extends Activity {
                 + BeeAvatarView.NAMES[selected[0]] + ", tema "
                 + selectedTheme[0] + ".", Toast.LENGTH_SHORT).show();
         });
+        create.setId(9361); create.setNextFocusUpId(9346); create.setNextFocusLeftId(9360);
         actions.addView(create, new LinearLayout.LayoutParams(
             dp(240), ViewGroup.LayoutParams.WRAP_CONTENT));
         panel.addView(actions);
@@ -745,6 +839,7 @@ public class BeeProfileActivity extends Activity {
                 Toast.makeText(this, "Perfil " + name + " excluído.",
                     Toast.LENGTH_SHORT).show();
             });
+            delete.setId(9360); delete.setNextFocusUpId(9344); delete.setNextFocusRightId(9361);
             LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
                 dp(210), ViewGroup.LayoutParams.WRAP_CONTENT);
             delLp.rightMargin = dp(14);
@@ -760,6 +855,7 @@ public class BeeProfileActivity extends Activity {
             Toast.makeText(this, "Perfil " + name + " salvo.",
                 Toast.LENGTH_SHORT).show();
         });
+        save.setId(9361); save.setNextFocusUpId(9346); save.setNextFocusLeftId(9360);
         actions.addView(save, new LinearLayout.LayoutParams(
             dp(240), ViewGroup.LayoutParams.WRAP_CONTENT));
         panel.addView(actions);
