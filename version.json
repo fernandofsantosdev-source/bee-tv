@@ -1,6 +1,6 @@
 {
-  "versionCode": 90,
-  "versionName": "9.28",
-  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.28/BEE-TV-release.apk",
-  "notes": "Voltar do player agora volta pro detalhe da serie/filme atualizado (assistidos e Continuar), nao pra grade. Serie em duas colunas com rolagem e temporadas."
+  "versionCode": 92,
+  "versionName": "9.30",
+  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.30/BEE-TV-release.apk",
+  "notes": "Auditoria: rolagem rapida nao estoura mais a memoria (241MB -> 111MB no teste), voltar do player volta pra serie, PIN do Wi-Fi com limite de tentativas, EPG malformado nao derruba a tela."
 }

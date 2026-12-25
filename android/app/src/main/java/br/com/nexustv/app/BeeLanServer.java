@@ -43,6 +43,11 @@ public class BeeLanServer {
     private Thread thread;
     private volatile boolean running = false;
     private String pin = "";
+    private final java.util.concurrent.atomic.AtomicInteger activeClients =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger pinFailures =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private volatile long pinLockedUntil = 0;
 
     public String start() throws Exception {
         stop();
@@ -81,7 +86,15 @@ public class BeeLanServer {
         while (running && server != null && !server.isClosed()) {
             try {
                 Socket client = server.accept();
-                new Thread(() -> handle(client)).start();
+                if (activeClients.incrementAndGet() > 4) {
+                    activeClients.decrementAndGet();
+                    try { client.close(); } catch (Throwable ignored) {}
+                    continue;
+                }
+                new Thread(() -> {
+                    try { handle(client); }
+                    finally { activeClients.decrementAndGet(); }
+                }).start();
             } catch (Throwable e) {
                 if (running) {
                     if (listener != null) listener.onError("servidor Wi-Fi caiu: " + e.getMessage());
@@ -112,7 +125,17 @@ public class BeeLanServer {
                 byte[] page = uploadPage().getBytes(StandardCharsets.UTF_8);
                 writeResponse(out, 200, "text/html; charset=utf-8", page);
             } else if ("POST".equals(method) && path.startsWith("/upload")) {
+                if (System.currentTimeMillis() < pinLockedUntil) {
+                    writeResponse(out, 429, "application/json",
+                        "{\"ok\":false,\"error\":\"muitas tentativas, espera 1 minuto\"}"
+                            .getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
                 if (!path.contains("pin=" + pin)) {
+                    if (pinFailures.incrementAndGet() >= 5) {
+                        pinFailures.set(0);
+                        pinLockedUntil = System.currentTimeMillis() + 60_000;
+                    }
                     writeResponse(out, 403, "application/json",
                         "{\"ok\":false,\"error\":\"PIN errado\"}".getBytes(StandardCharsets.UTF_8));
                     return;

@@ -97,7 +97,9 @@ public class BeeCatalogActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(8);
-    private static final LruCache<String, Bitmap> imageCache = new LruCache<String, Bitmap>(40 * 1024 * 1024) {
+    private static final java.util.Set<String> imageInFlight =
+        java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final LruCache<String, Bitmap> imageCache = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
     };
 
@@ -455,6 +457,10 @@ public class BeeCatalogActivity extends Activity {
         FrameLayout gridWrap = new FrameLayout(this);
         grid = new RecyclerView(this);
         grid.setId(9203);
+        grid.setFocusable(true);
+        grid.setDescendantFocusability(
+            android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        grid.setItemViewCacheSize(10);
         int columns = "live".equals(kind) ? 1 : 5;
         grid.setLayoutManager(new GridLayoutManager(this, columns));
         grid.setPadding(dp(14), dp(8), dp(14), dp(14));
@@ -679,11 +685,11 @@ public class BeeCatalogActivity extends Activity {
         if (programs != null) {
             for (String[] prog : programs) {
                 try {
-                    if (Long.parseLong(prog[2]) > now) upcoming.add(prog);
+                    if (safeLong(prog[2]) > now) upcoming.add(prog);
                 } catch (Exception ignored) {}
             }
             upcoming.sort((a, b) -> Long.compare(
-                Long.parseLong(a[1]), Long.parseLong(b[1])));
+                safeLong(a[1]), safeLong(b[1])));
         }
         if (upcoming.isEmpty()) {
             TextView empty = detailText("Guia não disponível para este canal.",
@@ -698,8 +704,8 @@ public class BeeCatalogActivity extends Activity {
         int shown = 0;
         for (String[] prog : upcoming) {
             if (shown >= 3) break;
-            long start = Long.parseLong(prog[1]);
-            long stop = Long.parseLong(prog[2]);
+            long start = safeLong(prog[1]);
+            long stop = safeLong(prog[2]);
             boolean isNow = start <= now && now < stop;
             LinearLayout rowBox = new LinearLayout(this);
             rowBox.setOrientation(LinearLayout.VERTICAL);
@@ -1292,10 +1298,10 @@ public class BeeCatalogActivity extends Activity {
             java.util.List<String[]> upcoming, long now) {
         String[] current = null;
         for (String[] prog : upcoming) {
-            long start = Long.parseLong(prog[1]);
-            long stop = Long.parseLong(prog[2]);
+            long start = safeLong(prog[1]);
+            long stop = safeLong(prog[2]);
             if (start <= now && now < stop
-                    && (current == null || start > Long.parseLong(current[1]))) {
+                    && (current == null || start > safeLong(current[1]))) {
                 current = prog;
             }
         }
@@ -1303,16 +1309,16 @@ public class BeeCatalogActivity extends Activity {
         long cursor = now;
         if (current != null) {
             out.add(current);
-            cursor = Long.parseLong(current[2]);
+            cursor = safeLong(current[2]);
         }
         for (String[] prog : upcoming) {
-            long start = Long.parseLong(prog[1]);
-            long stop = Long.parseLong(prog[2]);
+            long start = safeLong(prog[1]);
+            long stop = safeLong(prog[2]);
             if (stop <= cursor || start < cursor - 60000) continue;
             boolean dup = false;
             for (String[] kept : out) {
-                long keptStart = Long.parseLong(kept[1]);
-                long keptStop = Long.parseLong(kept[2]);
+                long keptStart = safeLong(kept[1]);
+                long keptStop = safeLong(kept[2]);
                 if (start < keptStop && stop > keptStart) {
                     dup = true; break;
                 }
@@ -1332,8 +1338,8 @@ public class BeeCatalogActivity extends Activity {
         long now = System.currentTimeMillis();
         String[] best = null;
         for (String[] p : programs) {
-            long start = Long.parseLong(p[1]);
-            long stop = Long.parseLong(p[2]);
+            long start = safeLong(p[1]);
+            long stop = safeLong(p[2]);
             if (start <= now && now < stop
                     && (best == null || start > Long.parseLong(best[1]))) best = p;
         }
@@ -1384,12 +1390,22 @@ public class BeeCatalogActivity extends Activity {
             return;
         }
         view.setImageDrawable(null);
+        if (!imageInFlight.add(thumb)) return;
         io.execute(() -> {
-            Bitmap bmp = downloadBitmap(thumb);
-            if (bmp != null) imageCache.put(thumb, bmp);
-            handler.post(() -> {
-                if (thumb.equals(view.getTag()) && bmp != null) view.setImageBitmap(bmp);
-            });
+            try {
+                // Passou rapido pela lista: a capa nem esta mais na tela,
+                // nao gasta rede/memoria baixando o que ninguem vai ver.
+                if (!thumb.equals(view.getTag())) return;
+                Bitmap bmp = downloadBitmap(thumb);
+                if (bmp != null) imageCache.put(thumb, bmp);
+                handler.post(() -> {
+                    if (thumb.equals(view.getTag()) && bmp != null) {
+                        view.setImageBitmap(bmp);
+                    }
+                });
+            } finally {
+                imageInFlight.remove(thumb);
+            }
         });
     }
 
@@ -1415,8 +1431,11 @@ public class BeeCatalogActivity extends Activity {
                 }
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inSampleSize = sample;
+                opts.inPreferredConfig = Bitmap.Config.RGB_565;
                 Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                return enhanceBitmap(bmp);
+                // Realce so na capa grande do detalhe; miniatura da grade
+                // nao paga a copia extra (era metade do pico de memoria).
+                return minW > 342 ? enhanceBitmap(bmp) : bmp;
             }
         } catch (Exception e) {
             return null;
@@ -2003,6 +2022,10 @@ public class BeeCatalogActivity extends Activity {
             }
         });
         return b;
+    }
+
+    private static long safeLong(String v) {
+        try { return Long.parseLong(v); } catch (Exception e) { return 0; }
     }
 
     private void closeDetail() {
