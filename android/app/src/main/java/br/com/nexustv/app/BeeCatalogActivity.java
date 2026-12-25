@@ -169,6 +169,7 @@ public class BeeCatalogActivity extends Activity {
     }
     private final Map<String, Double> historyPos = new HashMap<>();
     private final JSONArray plays = new JSONArray();
+    private static String[] pendingQueueKeys = null;
 
     private List<Item> kindItems = new ArrayList<>();
     private List<String> categories = new ArrayList<>();
@@ -1533,7 +1534,7 @@ public class BeeCatalogActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(34), dp(26), dp(34), dp(22));
+        content.setPadding(dp(34), dp(isSeries ? 18 : 26), dp(34), dp(18));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1544,7 +1545,7 @@ public class BeeCatalogActivity extends Activity {
         clipRounded(dv.poster, 10);
         loadPosterLarge(dv.poster, item.logo);
         topRow.addView(dv.poster, new LinearLayout.LayoutParams(
-            dp(isSeries ? 150 : 168), dp(isSeries ? 225 : 252)));
+            dp(isSeries ? 104 : 168), dp(isSeries ? 156 : 252)));
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
@@ -1553,7 +1554,7 @@ public class BeeCatalogActivity extends Activity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = detailText(item.name, Color.WHITE, isSeries ? 26 : 31, true);
+        TextView title = detailText(item.name, Color.WHITE, isSeries ? 23 : 31, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleRow.addView(title, new LinearLayout.LayoutParams(
@@ -1610,7 +1611,7 @@ public class BeeCatalogActivity extends Activity {
             item.description != null && !item.description.isEmpty()
                 ? item.description : "",
             Color.parseColor("#F0F0F0"), 15, false);
-        dv.synopsis.setMaxLines(isSeries ? 3 : 6);
+        dv.synopsis.setMaxLines(isSeries ? 2 : 6);
         dv.synopsis.setEllipsize(android.text.TextUtils.TruncateAt.END);
         dv.synopsis.setLineSpacing(0, 1.15f);
         dv.synopsis.setPadding(0, dp(8), 0, 0);
@@ -1632,11 +1633,45 @@ public class BeeCatalogActivity extends Activity {
             seasonScroll.setFocusable(false);
             LinearLayout seasonRow = new LinearLayout(this);
             seasonRow.setOrientation(LinearLayout.HORIZONTAL);
-            seasonRow.setPadding(0, dp(16), 0, dp(10));
+            seasonRow.setPadding(0, dp(10), 0, dp(6));
             seasonScroll.addView(seasonRow);
             content.addView(seasonScroll);
 
+            LinearLayout seriesPlayRow = new LinearLayout(this);
+            seriesPlayRow.setOrientation(LinearLayout.HORIZONTAL);
+            seriesPlayRow.setGravity(Gravity.CENTER_VERTICAL);
+            Button seriesPlay = new Button(this);
+            seriesPlay.setId(9104);
+            seriesPlay.setText("▶   ASSISTIR");
+            seriesPlay.setTextSize(16);
+            seriesPlay.setTypeface(Typeface.DEFAULT_BOLD);
+            seriesPlay.setLetterSpacing(0.10f);
+            seriesPlay.setAllCaps(false);
+            seriesPlay.setTextColor(Color.BLACK);
+            seriesPlay.setFocusable(true);
+            seriesPlay.setBackground(yellowGradient(12));
+            seriesPlay.setOnFocusChangeListener((v, hasFocus) -> {
+                GradientDrawable d = yellowGradient(12);
+                if (hasFocus) d.setStroke(dp(3), Color.WHITE);
+                seriesPlay.setBackground(d);
+            });
+            seriesPlayRow.addView(seriesPlay,
+                new LinearLayout.LayoutParams(dp(340), dp(48)));
+            TextView hint = detailText(
+                "↑ temporadas   •   ↓ episódios   •   segurar OK marca assistido",
+                0xFFBDBDBD, 13, false);
+            hint.setPadding(dp(18), 0, 0, 0);
+            seriesPlayRow.addView(hint);
+            LinearLayout.LayoutParams sprLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+            sprLp.bottomMargin = dp(8);
+            content.addView(seriesPlayRow, sprLp);
+
             RecyclerView episodes = new RecyclerView(this);
+            episodes.setFocusable(false);
+            episodes.setDescendantFocusability(
+                ViewGroup.FOCUS_AFTER_DESCENDANTS);
             episodes.setLayoutManager(new LinearLayoutManager(this));
             EpisodeAdapter epAdapter = new EpisodeAdapter();
             epAdapter.seriesName = item.name;
@@ -1662,7 +1697,9 @@ public class BeeCatalogActivity extends Activity {
                 List<Button> chips = new ArrayList<>();
                 for (int season : seasons) {
                     Button chip = new Button(this);
-                    chip.setText("TEMPORADA " + season);
+                    int count = 0;
+                    for (Episode e2 : eps) if (e2.season == season) count++;
+                    chip.setText("TEMPORADA " + season + "  •  " + count + " eps");
                     chip.setTextSize(13);
                     chip.setTypeface(Typeface.DEFAULT_BOLD);
                     chip.setAllCaps(false);
@@ -1673,17 +1710,24 @@ public class BeeCatalogActivity extends Activity {
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                     chipLp.rightMargin = dp(10);
                     chip.setLayoutParams(chipLp);
-                    chip.setOnClickListener(v -> {
+                    Runnable selectSeason = () -> {
                         for (Button c : chips) styleSeasonChip(c, c == chip);
                         List<Episode> filtered = new ArrayList<>();
                         for (Episode ep : eps) if (ep.season == season) filtered.add(ep);
                         epAdapter.setEpisodes(filtered);
                         epAdapter.allEpisodes = eps;
+                    };
+                    chip.setOnClickListener(v -> {
+                        selectSeason.run();
                         episodes.post(() -> {
                             RecyclerView.ViewHolder vh =
                                 episodes.findViewHolderForAdapterPosition(0);
                             if (vh != null) vh.itemView.requestFocus();
                         });
+                    });
+                    // focar o chip já troca a temporada (controle remoto)
+                    chip.setOnFocusChangeListener((v, hasFocus) -> {
+                        if (hasFocus) selectSeason.run();
                     });
                     chips.add(chip);
                     seasonRow.addView(chip);
@@ -2102,6 +2146,8 @@ public class BeeCatalogActivity extends Activity {
             vlcIntent.putExtra("startMs",
                 !"live".equals(item.kind) && resume > 10 ? Math.round(resume * 1000) : 0L);
             if (queueUrls != null) {
+                if (pendingQueueKeys != null)
+                    vlcIntent.putExtra("queueKeys", pendingQueueKeys);
                 vlcIntent.putExtra("queueUrls", queueUrls);
                 vlcIntent.putExtra("queueTitles", queueTitles);
                 vlcIntent.putExtra("queueIndex", queueIndex);
@@ -2129,6 +2175,8 @@ public class BeeCatalogActivity extends Activity {
         intent.putExtra("startMs",
             !"live".equals(item.kind) && resume > 10 ? Math.round(resume * 1000) : 0L);
         if (queueUrls != null) {
+            if (pendingQueueKeys != null)
+                intent.putExtra("queueKeys", pendingQueueKeys);
             intent.putExtra("queueUrls", queueUrls);
             intent.putExtra("queueTitles", queueTitles);
             intent.putExtra("queueIndex", queueIndex);
@@ -2207,13 +2255,16 @@ public class BeeCatalogActivity extends Activity {
         String[] queueUrls = null;
         String[] queueTitles = null;
         int queueIndex = 0;
+        pendingQueueKeys = null;
         if (all != null && all.size() > 1) {
             queueUrls = new String[all.size()];
             queueTitles = new String[all.size()];
+            pendingQueueKeys = new String[all.size()];
             for (int i = 0; i < all.size(); i++) {
                 Episode e = all.get(i);
                 queueUrls[i] = e.url;
                 queueTitles[i] = series.name + " T" + e.season + " E" + e.num;
+                pendingQueueKeys[i] = epKey(series.id, e);
                 if (e == ep) queueIndex = i;
             }
         }
@@ -2777,7 +2828,7 @@ public class BeeCatalogActivity extends Activity {
         @Override public Holder onCreateViewHolder(ViewGroup parent, int viewType) {
             LinearLayout row = new LinearLayout(BeeCatalogActivity.this);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(dp(16), dp(12), dp(16), dp(12));
+            row.setPadding(dp(16), dp(8), dp(16), dp(8));
             row.setFocusable(true);
             row.setBackground(rounded(Color.parseColor("#B3161616"), 10,
                 Color.TRANSPARENT, 0));
@@ -2793,7 +2844,7 @@ public class BeeCatalogActivity extends Activity {
             plot.setId(2);
             plot.setTextColor(Color.parseColor("#E2E2E2"));
             plot.setTextSize(13);
-            plot.setMaxLines(2);
+            plot.setMaxLines(1);
             plot.setEllipsize(android.text.TextUtils.TruncateAt.END);
             plot.setPadding(0, dp(3), 0, 0);
             row.addView(plot);
@@ -2807,7 +2858,7 @@ public class BeeCatalogActivity extends Activity {
             row.addView(meta);
             RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, dp(4), 0, dp(4));
+            lp.setMargins(0, dp(3), 0, dp(3));
             row.setLayoutParams(lp);
             return new Holder(row);
         }
@@ -2869,7 +2920,7 @@ public class BeeCatalogActivity extends Activity {
                 v.setBackground(hasFocus ? yellowGradient(12)
                     : rounded(Color.parseColor("#B3161616"), 10, Color.TRANSPARENT, 0));
                 holder.title.setTextColor(hasFocus ? Color.BLACK : Color.WHITE);
-                holder.plot.setTextColor(hasFocus ? Color.parseColor("#E8E8E8")
+                holder.plot.setTextColor(hasFocus ? Color.parseColor("#2A2A2A")
                     : Color.parseColor("#E2E2E2"));
                 if (hasFocus) holder.meta.setTextColor(Color.parseColor("#333333"));
                 else notifyItemChanged(holder.getAdapterPosition());

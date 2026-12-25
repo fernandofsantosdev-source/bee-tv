@@ -99,6 +99,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
     private boolean isLive = false;
     private int liveRetries = 0;
     private String[] queueUrls;
+    private String[] queueKeys;
     private String[] queueTitles;
     private int queueIndex = 0;
     private final float[] speeds = {0.75f, 1f, 1.25f, 1.5f, 2f};
@@ -142,6 +143,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         copiesUrls = intent.getStringArrayExtra("copiesUrls");
         channelKey = intent.getStringExtra("channelKey");
         queueUrls = intent.getStringArrayExtra("queueUrls");
+        queueKeys = intent.getStringArrayExtra("queueKeys");
         queueTitles = intent.getStringArrayExtra("queueTitles");
         queueIndex = intent.getIntExtra("queueIndex", 0);
         long startMs = intent.getLongExtra("startMs", 0L);
@@ -279,10 +281,24 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         if (ui != null) ui.setTitle(currentTitle);
     }
 
+    private void reportEpisode(boolean ended) {
+        if (queueKeys == null || queueIndex < 0 || queueIndex >= queueKeys.length
+                || queueKeys[queueIndex] == null || player == null) return;
+        long pos = Math.max(0, player.getCurrentPosition());
+        long dur = player.getDuration() != C.TIME_UNSET
+            ? Math.max(0, player.getDuration()) : 0;
+        if (pos > 5000 || ended) {
+            BeeNativeStore.markEpisode(this, queueKeys[queueIndex],
+                ended && dur > 0 ? dur / 1000.0 : pos / 1000.0, dur / 1000.0);
+        }
+    }
+
     private boolean advanceQueue(int delta) {
         if (queueUrls == null || queueUrls.length < 2) return false;
         int next = queueIndex + delta;
         if (next < 0 || next >= queueUrls.length) return false;
+        reportEpisode(delta > 0 && player != null
+            && player.getPlaybackState() == Player.STATE_ENDED);
         queueIndex = next;
         currentTitle = queueTitles != null && next < queueTitles.length
             ? queueTitles[next] : currentTitle;
@@ -315,6 +331,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         if (queueUrls != null) {
             intent.putExtra("queueUrls", queueUrls);
             intent.putExtra("queueTitles", queueTitles);
+            intent.putExtra("queueKeys", queueKeys);
             intent.putExtra("queueIndex", queueIndex);
         }
         Toast.makeText(this, "Trocando pro motor VLC...", Toast.LENGTH_SHORT).show();
@@ -877,6 +894,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         handler.removeCallbacks(watchdog);
         handler.removeCallbacks(progressTick);
         if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
+        reportEpisode(ended);
         long positionMs = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
         long durationMs = 0;
         if (player != null && player.getDuration() != C.TIME_UNSET) {

@@ -74,6 +74,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
     private int reconnects = 0;
 
     private String[] queueUrls;
+    private String[] queueKeys;
     private String[] queueTitles;
     private int queueIndex = 0;
     private String currentUrl;
@@ -147,6 +148,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         copiesUrls = getIntent().getStringArrayExtra("copiesUrls");
         channelKey = getIntent().getStringExtra("channelKey");
         queueUrls = getIntent().getStringArrayExtra("queueUrls");
+        queueKeys = getIntent().getStringArrayExtra("queueKeys");
         queueTitles = getIntent().getStringArrayExtra("queueTitles");
         queueIndex = getIntent().getIntExtra("queueIndex", 0);
 
@@ -286,10 +288,22 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         if (ui != null) ui.setTitle(currentTitle);
     }
 
+    private void reportEpisode(boolean ended) {
+        if (queueKeys == null || queueIndex < 0 || queueIndex >= queueKeys.length
+                || queueKeys[queueIndex] == null || mediaPlayer == null) return;
+        long pos = Math.max(0, mediaPlayer.getTime());
+        long dur = Math.max(0, mediaPlayer.getLength());
+        if (pos > 5000 || ended) {
+            BeeNativeStore.markEpisode(this, queueKeys[queueIndex],
+                ended && dur > 0 ? dur / 1000.0 : pos / 1000.0, dur / 1000.0);
+        }
+    }
+
     private boolean advanceQueue(int delta) {
         if (queueUrls == null || queueUrls.length < 2) return false;
         int next = queueIndex + delta;
         if (next < 0 || next >= queueUrls.length) return false;
+        reportEpisode(false);
         queueIndex = next;
         currentTitle = queueTitles != null && next < queueTitles.length
             ? queueTitles[next] : currentTitle;
@@ -530,6 +544,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         handler.removeCallbacks(watchdog);
         handler.removeCallbacks(progressTick);
         if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
+        reportEpisode(ended);
         long positionMs = mediaPlayer != null ? Math.max(0, mediaPlayer.getTime()) : 0;
         long durationMs = mediaPlayer != null ? Math.max(0, mediaPlayer.getLength()) : 0;
         BeePlayerActivity.ResultCallback cb = callback;

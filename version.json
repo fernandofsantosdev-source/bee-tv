@@ -1,6 +1,6 @@
 {
-  "versionCode": 86,
-  "versionName": "9.24",
-  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.24/BEE-TV-release.apk",
-  "notes": "Episodios assistidos marcados com check e progresso por perfil, botao Continuar na serie abre no proximo episodio nao assistido e na temporada certa, segurar OK num episodio marca/desmarca manualmente, retomar cada episodio de onde parou."
+  "versionCode": 87,
+  "versionName": "9.25",
+  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.25/BEE-TV-release.apk",
+  "notes": "Serie: todos os episodios visiveis com rolagem, temporadas selecionaveis no controle com contagem de eps, botao Continuar, episodio focado legivel, fim do AO VIVO falso ao carregar, assistido gravado ao avancar de episodio, favoritos e historico gravados na hora."
 }

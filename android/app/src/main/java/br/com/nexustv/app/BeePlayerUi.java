@@ -481,7 +481,7 @@ public class BeePlayerUi {
         }
         this.durationMs = durationMs;
         if (durationMs <= 0) {
-            timeView.setText(formatTime(positionMs) + "  ● AO VIVO");
+            timeView.setText(formatTime(positionMs) + "  •  carregando…");
             seekBar.setEnabled(false);
             seekBar.setProgress(1000);
         } else {
