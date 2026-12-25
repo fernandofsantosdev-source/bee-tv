@@ -130,6 +130,37 @@ public class BeeCatalogActivity extends Activity {
     private static String epKey(String seriesId, Episode ep) {
         return seriesId + "#s" + ep.season + "e" + ep.num;
     }
+    /** Grava favoritos na hora: no fluxo nativo ninguém mais grava. */
+    private void persistFavorites() {
+        io.execute(() -> {
+            try {
+                JSONArray arr = new JSONArray();
+                synchronized (favorites) { for (String f : favorites) arr.put(f); }
+                BeeNativeStore.write(this, "favorites.json", arr.toString());
+            } catch (Exception ignored) {}
+        });
+    }
+    /** Grava/atualiza a entrada de histórico deste item. */
+    private void persistHistoryEntry(String itemId, double pos, double dur) {
+        io.execute(() -> {
+            try {
+                String raw = readFile("history.json");
+                JSONArray old = raw != null ? new JSONArray(raw) : new JSONArray();
+                JSONArray out = new JSONArray();
+                JSONObject entry = new JSONObject();
+                entry.put("itemId", itemId);
+                entry.put("position", pos);
+                entry.put("duration", dur);
+                entry.put("ts", System.currentTimeMillis());
+                out.put(entry);
+                for (int i = 0; i < old.length() && out.length() < 300; i++) {
+                    JSONObject o = old.optJSONObject(i);
+                    if (o != null && !itemId.equals(o.optString("itemId"))) out.put(o);
+                }
+                BeeNativeStore.write(this, "history.json", out.toString());
+            } catch (Exception ignored) {}
+        });
+    }
     private static String fmtClock(double sec) {
         int t = (int) Math.max(0, sec);
         return t >= 3600
@@ -1532,6 +1563,7 @@ public class BeeCatalogActivity extends Activity {
         fav.setOnClickListener(v -> {
             if (favorites.contains(item.id)) favorites.remove(item.id);
             else favorites.add(item.id);
+            persistFavorites();
             fav.setText(favorites.contains(item.id) ? "★ Favorito" : "☆ Favoritar");
             gridAdapter.notifyDataSetChanged();
             if ("★ Favoritos".equals(currentCategory)) applyFilter();
@@ -2161,6 +2193,7 @@ public class BeeCatalogActivity extends Activity {
                 play.put("duration", durationMs / 1000.0);
                 plays.put(play);
             } catch (Exception ignored) {}
+            persistHistoryEntry(item.id, pos, durationMs / 1000.0);
         }
     }
 
@@ -2582,6 +2615,7 @@ public class BeeCatalogActivity extends Activity {
                 favorites.add(item.id);
                 nowFav = true;
             }
+            persistFavorites();
             holder.star.setText("★");
             holder.star.setTextColor(accent);
             holder.star.setVisibility(nowFav ? View.VISIBLE : View.GONE);
@@ -2651,6 +2685,7 @@ public class BeeCatalogActivity extends Activity {
                 holder.itemView.setOnLongClickListener(v -> {
                     if (favorites.contains(item.id)) favorites.remove(item.id);
                     else favorites.add(item.id);
+                    persistFavorites();
                     Toast.makeText(BeeCatalogActivity.this,
                         favorites.contains(item.id)
                             ? "★ " + item.name + " nos favoritos"
@@ -2688,6 +2723,7 @@ public class BeeCatalogActivity extends Activity {
                         favorites.add(item.id);
                         nowFav = true;
                     }
+                    persistFavorites();
                     holder.star.setText(nowFav ? "★" : "☆");
                     holder.star.setTextColor(nowFav ? accent : TEXT);
                     holder.star.setScaleX(1.35f);
