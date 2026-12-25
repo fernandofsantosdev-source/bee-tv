@@ -534,6 +534,59 @@ public class BeeNativeStore {
             .putString("currentProfile", next).apply();
     }
 
+    // ---------- episódios assistidos (por perfil) ----------
+    // Chave: seriesId#s{temporada}e{numero} -> {pos, dur, ts}
+    private static String watchedFile(Context context) {
+        return "watched-" + profileKey(currentProfile(context)) + ".json";
+    }
+    public static JSONObject watchedEpisodes(Context context) {
+        try {
+            String raw = read(context, watchedFile(context));
+            if (raw != null && !raw.trim().isEmpty()) return new JSONObject(raw);
+        } catch (Exception ignored) {}
+        return new JSONObject();
+    }
+    public static void markEpisode(Context context, String epKey,
+                                   double posSec, double durSec) {
+        try {
+            JSONObject all = watchedEpisodes(context);
+            JSONObject o = all.optJSONObject(epKey);
+            if (o == null) o = new JSONObject();
+            double oldPos = o.optDouble("pos", 0);
+            // nunca regride: rebobinar pra rever não desmarca
+            o.put("pos", Math.max(oldPos, posSec));
+            if (durSec > 0) o.put("dur", durSec);
+            o.put("ts", System.currentTimeMillis());
+            all.put(epKey, o);
+            write(context, watchedFile(context), all.toString());
+        } catch (Exception ignored) {}
+    }
+    public static void setEpisodeWatched(Context context, String epKey, boolean watched) {
+        try {
+            JSONObject all = watchedEpisodes(context);
+            if (watched) {
+                JSONObject o = all.optJSONObject(epKey);
+                if (o == null) o = new JSONObject();
+                double dur = o.optDouble("dur", 0);
+                o.put("pos", dur > 0 ? dur : 999999);
+                o.put("manual", true);
+                o.put("ts", System.currentTimeMillis());
+                all.put(epKey, o);
+            } else {
+                all.remove(epKey);
+            }
+            write(context, watchedFile(context), all.toString());
+        } catch (Exception ignored) {}
+    }
+    /** true se assistiu >= 85% (ou marcou manualmente). */
+    public static boolean isEpisodeWatched(JSONObject watched, String epKey) {
+        JSONObject o = watched.optJSONObject(epKey);
+        if (o == null) return false;
+        if (o.optBoolean("manual", false)) return true;
+        double pos = o.optDouble("pos", 0), dur = o.optDouble("dur", 0);
+        return dur > 0 ? pos >= dur * 0.85 : pos > 600;
+    }
+
     public static void clearCache(Context context) {
         new File(context.getFilesDir(), "catalog.json").delete();
         new File(context.getFilesDir(), "epg.json").delete();

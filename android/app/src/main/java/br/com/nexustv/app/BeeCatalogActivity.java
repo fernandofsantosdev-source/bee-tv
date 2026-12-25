@@ -122,6 +122,20 @@ public class BeeCatalogActivity extends Activity {
         return f.exists() ? f.lastModified() ^ (f.length() << 1) : 0L;
     }
     private final Set<String> favorites = new HashSet<>();
+    private JSONObject watchedCache = null;
+    private JSONObject watched() {
+        if (watchedCache == null) watchedCache = BeeNativeStore.watchedEpisodes(this);
+        return watchedCache;
+    }
+    private static String epKey(String seriesId, Episode ep) {
+        return seriesId + "#s" + ep.season + "e" + ep.num;
+    }
+    private static String fmtClock(double sec) {
+        int t = (int) Math.max(0, sec);
+        return t >= 3600
+            ? String.format(Locale.US, "%d:%02d:%02d", t/3600, (t%3600)/60, t%60)
+            : String.format(Locale.US, "%d:%02d", t/60, t%60);
+    }
     private final Map<String, Double> historyPos = new HashMap<>();
     private final JSONArray plays = new JSONArray();
 
@@ -1642,9 +1656,35 @@ public class BeeCatalogActivity extends Activity {
                     chips.add(chip);
                     seasonRow.addView(chip);
                 }
-                int firstSeason = seasons.first();
-                for (int i = 0; i < chips.size(); i++) {
-                    styleSeasonChip(chips.get(i), i == 0);
+                // próximo episódio não assistido (ou o último começado)
+                Episode nextEp = null;
+                for (Episode ep : eps) {
+                    if (!BeeNativeStore.isEpisodeWatched(watched(), epKey(item.id, ep))) {
+                        nextEp = ep; break;
+                    }
+                }
+                final Episode nextFinal = nextEp;
+                Button playBtn = detailOverlay.findViewById(9104);
+                if (playBtn != null && nextFinal != null) {
+                    JSONObject nwo = watched().optJSONObject(epKey(item.id, nextFinal));
+                    boolean started = nwo != null && nwo.optDouble("pos", 0) > 30;
+                    playBtn.setText((started ? "▶   CONTINUAR T" : "▶   ASSISTIR T")
+                        + nextFinal.season + " E" + nextFinal.num);
+                    playBtn.setOnClickListener(v -> {
+                        closeDetail();
+                        playEpisode(item, nextFinal, eps);
+                    });
+                } else if (playBtn != null) {
+                    playBtn.setText("✓   SÉRIE ASSISTIDA — REVER DO INÍCIO");
+                    playBtn.setOnClickListener(v -> {
+                        closeDetail();
+                        if (!eps.isEmpty()) playEpisode(item, eps.get(0), eps);
+                    });
+                }
+                int firstSeason = nextFinal != null ? nextFinal.season : seasons.first();
+                int chipIdx = 0;
+                for (int season : seasons) {
+                    styleSeasonChip(chips.get(chipIdx++), season == firstSeason);
                 }
                 List<Episode> filtered = new ArrayList<>();
                 for (Episode ep : eps) if (ep.season == firstSeason) filtered.add(ep);
@@ -2003,6 +2043,14 @@ public class BeeCatalogActivity extends Activity {
         List<String> variants = variantsOf(item, url);
         String chosen = variants.get(Math.min(attempt, variants.size() - 1));
         double resume = historyPos.getOrDefault(item.id, 0.0);
+        if (item.id != null && item.id.contains("#s")) {
+            JSONObject wo = watched().optJSONObject(item.id);
+            if (wo != null && !BeeNativeStore.isEpisodeWatched(watched(), item.id)) {
+                resume = wo.optDouble("pos", resume);
+            } else if (wo != null) {
+                resume = 0; // já assistido: rever do início
+            }
+        }
         String playerMode = getSharedPreferences("bee-native", MODE_PRIVATE)
             .getString("playerMode", "native");
         if (("vlc".equals(playerMode) || exoFailedFor(item))
@@ -2100,6 +2148,12 @@ public class BeeCatalogActivity extends Activity {
         if (!"live".equals(item.kind) && positionMs > 5000) {
             double pos = positionMs / 1000.0;
             historyPos.put(item.id, pos);
+            if (item.id != null && item.id.contains("#s")) {
+                double dur = durationMs / 1000.0;
+                BeeNativeStore.markEpisode(this, item.id,
+                    ended && dur > 0 ? dur : pos, dur);
+                watchedCache = null;
+            }
             try {
                 JSONObject play = new JSONObject();
                 play.put("itemId", item.id);
@@ -2112,7 +2166,8 @@ public class BeeCatalogActivity extends Activity {
 
     private void playEpisode(Item series, Episode ep, List<Episode> all) {
         Item pseudo = new Item();
-        pseudo.id = series.id;
+        pseudo.id = epKey(series.id, ep);
+        pseudo.seriesId = series.id;
         pseudo.kind = "series";
         pseudo.name = series.name + " T" + ep.season + " E" + ep.num;
         pseudo.logo = series.logo;
@@ -2735,10 +2790,37 @@ public class BeeCatalogActivity extends Activity {
             } else {
                 holder.plot.setVisibility(View.GONE);
             }
+            String key = detailItem != null ? epKey(detailItem.id, ep) : "";
+            boolean done = BeeNativeStore.isEpisodeWatched(watched(), key);
+            JSONObject wo = watched().optJSONObject(key);
+            double wpos = wo != null ? wo.optDouble("pos", 0) : 0;
+            double wdur = wo != null ? wo.optDouble("dur", 0) : 0;
+            if (done) {
+                holder.title.setText("✓  " + holder.title.getText());
+            }
+            String status = done ? "✓ ASSISTIDO"
+                : wpos > 30 ? "▶ CONTINUAR EM " + fmtClock(wpos)
+                    + (wdur > 0 ? " DE " + fmtClock(wdur)
+                        + "  (" + Math.round(100 * wpos / wdur) + "%)" : "")
+                : "";
             holder.meta.setText("EPISÓDIO NO: " + ep.num
                 + "    TEMPORADA: " + ep.season
                 + (ep.duration != null && !ep.duration.isEmpty()
-                    ? "    •    " + ep.duration : ""));
+                    ? "    •    " + ep.duration : "")
+                + (status.isEmpty() ? "" : "    •    " + status));
+            holder.meta.setTextColor(done ? Color.parseColor("#4ADE80")
+                : wpos > 30 ? accent : accent2);
+            holder.itemView.setAlpha(done ? 0.72f : 1f);
+            holder.itemView.setOnLongClickListener(v -> {
+                BeeNativeStore.setEpisodeWatched(BeeCatalogActivity.this, key, !done);
+                watchedCache = null;
+                Toast.makeText(BeeCatalogActivity.this,
+                    !done ? "Episódio marcado como assistido ✓"
+                          : "Episódio desmarcado",
+                    Toast.LENGTH_SHORT).show();
+                notifyDataSetChanged();
+                return true;
+            });
             holder.itemView.setOnClickListener(v -> {
                 Item series = detailItem;
                 closeDetail();
@@ -2753,7 +2835,8 @@ public class BeeCatalogActivity extends Activity {
                 holder.title.setTextColor(hasFocus ? Color.BLACK : Color.WHITE);
                 holder.plot.setTextColor(hasFocus ? Color.parseColor("#E8E8E8")
                     : Color.parseColor("#E2E2E2"));
-                holder.meta.setTextColor(accent2);
+                if (hasFocus) holder.meta.setTextColor(Color.parseColor("#333333"));
+                else notifyItemChanged(holder.getAdapterPosition());
             });
         }
 
