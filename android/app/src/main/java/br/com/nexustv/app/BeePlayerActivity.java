@@ -353,6 +353,12 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
             case "fwd10":
                 if (player != null) player.seekTo(player.getCurrentPosition() + 10000);
                 break;
+            case "skipintro":
+                if (player != null) {
+                    player.seekTo(player.getCurrentPosition() + 85000);
+                    toast("Abertura pulada ⏩");
+                }
+                break;
             case "prev": advanceQueue(-1); break;
             case "next": advanceQueue(1); break;
             case "audio": pickTrack(C.TRACK_TYPE_AUDIO); break;

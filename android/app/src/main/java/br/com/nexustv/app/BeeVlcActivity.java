@@ -346,6 +346,11 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
                 break;
             case "back10": seekBy(-10000); break;
             case "fwd10": seekBy(10000); break;
+            case "skipintro":
+                seekBy(85000);
+                android.widget.Toast.makeText(this, "Abertura pulada ⏩",
+                    android.widget.Toast.LENGTH_SHORT).show();
+                break;
             case "prev": advanceQueue(-1); break;
             case "next": advanceQueue(1); break;
             case "audio": pickAudioTrackDialog(); break;

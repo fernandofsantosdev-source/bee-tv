@@ -71,6 +71,9 @@ public class BeePlayerUi {
     private boolean liveMode = false;
     private View seekBackButton;
     private View seekFwdButton;
+    private Button skipIntroButton;
+    private boolean skipIntroFocusDone = false;
+    private long lastPositionMs = -1;
     private long durationMs = 0;
     private TextView seekHint;
     private static final int SEEK_BAR_ID = 9101;
@@ -287,6 +290,41 @@ public class BeePlayerUi {
         bottomParams.gravity = Gravity.BOTTOM;
         root.addView(bottomPanel, bottomParams);
 
+        // ---- Pular abertura: aparece no comeco do episodio/filme ----
+        skipIntroButton = new Button(context);
+        skipIntroButton.setText("PULAR ABERTURA  ⏩");
+        skipIntroButton.setTextSize(16);
+        skipIntroButton.setTypeface(Typeface.DEFAULT_BOLD);
+        skipIntroButton.setTextColor(Color.WHITE);
+        skipIntroButton.setFocusable(true);
+        skipIntroButton.setPadding(dp(22), dp(10), dp(22), dp(10));
+        GradientDrawable skipBg = new GradientDrawable();
+        skipBg.setColor(0xCC111111);
+        skipBg.setCornerRadius(dp(99));
+        skipBg.setStroke(dp(2), Color.WHITE);
+        GradientDrawable skipFocused = new GradientDrawable();
+        skipFocused.setColor(accent);
+        skipFocused.setCornerRadius(dp(99));
+        skipFocused.setStroke(dp(3), Color.WHITE);
+        StateListDrawable skipStates = new StateListDrawable();
+        skipStates.addState(new int[]{android.R.attr.state_focused}, skipFocused);
+        skipStates.addState(new int[]{}, skipBg);
+        skipIntroButton.setBackground(skipStates);
+        skipIntroButton.setOnFocusChangeListener((v, hasFocus) ->
+            skipIntroButton.setTextColor(hasFocus ? 0xFF111111 : Color.WHITE));
+        skipIntroButton.setOnClickListener(v -> {
+            skipIntroButton.setVisibility(View.GONE);
+            listener.onAction("skipintro");
+            poke();
+        });
+        skipIntroButton.setVisibility(View.GONE);
+        FrameLayout.LayoutParams skipParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT);
+        skipParams.gravity = Gravity.BOTTOM | Gravity.END;
+        skipParams.setMargins(0, 0, dp(36), dp(150));
+        root.addView(skipIntroButton, skipParams);
+
         root.setOnClickListener(v -> {
             if (isVisible()) {
                 if (playing) setOverlayVisible(false);
@@ -475,6 +513,26 @@ public class BeePlayerUi {
     public boolean isLiveMode() { return liveMode; }
 
     public void setProgress(long positionMs, long durationMs) {
+        // Novo episodio (posicao voltou pro inicio): libera o foco de novo.
+        if (positionMs < 2000
+                || (lastPositionMs > 60000 && positionMs < lastPositionMs - 60000)) {
+            skipIntroFocusDone = false;
+        }
+        lastPositionMs = positionMs;
+        boolean showSkip = !liveMode && durationMs > 300000
+            && positionMs >= 2000 && positionMs < 150000;
+        if (skipIntroButton != null) {
+            if (showSkip && skipIntroButton.getVisibility() != View.VISIBLE) {
+                skipIntroButton.setVisibility(View.VISIBLE);
+                if (!skipIntroFocusDone) {
+                    skipIntroFocusDone = true;
+                    skipIntroButton.post(() -> skipIntroButton.requestFocus());
+                }
+            } else if (!showSkip
+                    && skipIntroButton.getVisibility() == View.VISIBLE) {
+                skipIntroButton.setVisibility(View.GONE);
+            }
+        }
         if (liveMode) {
             timeView.setText("● AO VIVO");
             return;
