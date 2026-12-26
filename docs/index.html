@@ -105,26 +105,54 @@
     </div>
 
     <div class="card">
-      <h3>TV Samsung (Tizen) <span class="badge soon">AINDA NÃO</span></h3>
-      <p>Sendo honesto: <b>ainda não existe versão pra Samsung</b>. A TV Samsung
-        usa o sistema Tizen, que não instala APK de Android — nenhum botão
-        aqui vai baixar algo que funcione nela.</p>
-      <p style="margin-top:8px">O caminho hoje é ligar uma <b>TV box Android no HDMI</b>
-        da Samsung e instalar o BEE TV nela. Fica até mais rápido que o
-        sistema da TV.</p>
-      <a class="btn off" href="#" aria-disabled="true">Versão Samsung em estudo</a>
+      <h3>TV Samsung (Tizen) <span class="badge">NOVO</span></h3>
+      <p>Versão pra Samsung em pacote <b>.wgt</b>. A Samsung não deixa
+        instalar app de fora da loja pelo caminho normal: precisa ligar o
+        <b>modo desenvolvedor</b> da TV e instalar pelo PC (Tizen Studio ou
+        Device Manager). Não é um clique só — segue o passo a passo:</p>
+      <ol>
+        <li>Na TV: Apps → aperta <b>1 2 3 4 5</b> no controle → liga o Developer Mode e põe o IP do teu PC.</li>
+        <li>Baixa o pacote .wgt aqui e instala com o Tizen Studio / Samsung Device Manager apontando pra TV.</li>
+        <li>O BEE TV aparece nos apps da TV.</li>
+      </ol>
+      <p style="margin-top:8px">Sem PC ou sem paciência pra isso? TV box Android no HDMI continua o caminho mais simples.</p>
+      <a class="btn" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-Samsung-Tizen-9.48.wgt">Baixar pacote Samsung (.wgt)</a>
     </div>
 
     <div class="card">
-      <h3>Windows <span class="badge soon">VERSÃO ANTIGA</span></h3>
-      <p>Existe instalador Windows, mas ele é da geração antiga do app
-        (5.0) — sem os perfis, temas e melhorias atuais. A versão Windows
-        nova ainda não saiu.</p>
+      <h3>TV LG (webOS) <span class="badge">NOVO</span></h3>
+      <p>Versão pra LG em pacote <b>.ipk</b>, instalada pelo
+        <b>modo desenvolvedor</b> da TV (app Developer Mode na LG Content Store).</p>
       <ol>
-        <li>Baixa o instalador e executa.</li>
-        <li>Se o Windows avisar sobre o editor, clica em “Mais informações → Executar assim mesmo”.</li>
+        <li>Na TV: instala o app <b>Developer Mode</b>, entra com tua conta LG e liga o modo dev.</li>
+        <li>Baixa o pacote .ipk aqui e instala pelo webOS Dev Manager no PC, apontando pra TV.</li>
+        <li>O BEE TV aparece na barra de apps da TV. Atenção: o modo dev da LG expira e pede renovação de tempos em tempos.</li>
       </ol>
-      <a class="btn" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-Setup-5.0.0.exe">Baixar instalador 5.0</a>
+      <a class="btn" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-LG-webOS-9.48.ipk">Baixar pacote LG (.ipk)</a>
+    </div>
+
+    <div class="card">
+      <h3>iPhone / iPad (iOS)</h3>
+      <p>Sem conta de desenvolvedor Apple não existe app na App Store nem
+        TestFlight — então o BEE no iPhone é pela <b>versão web</b>, que
+        funciona igual e fica com ícone na tela inicial:</p>
+      <ol>
+        <li>Abre <b>fernandofsantosdev-source.github.io/bee-tv/app</b> no Safari.</li>
+        <li>Toca em Compartilhar → <b>Adicionar à Tela de Início</b>.</li>
+        <li>Abre pelo ícone novo e entra com tua conta.</li>
+      </ol>
+      <a class="btn" href="app/">Abrir o BEE TV web</a>
+    </div>
+
+    <div class="card">
+      <h3>Windows <span class="badge">NOVO</span></h3>
+      <p>Versão Windows atual (9.48), portátil: baixa o zip, extrai e abre
+        o <b>BEE TV.exe</b> — sem instalar nada.</p>
+      <ol>
+        <li>Baixa e extrai o zip numa pasta.</li>
+        <li>Abre o BEE TV.exe. Se o Windows avisar sobre o editor, clica em “Mais informações → Executar assim mesmo”.</li>
+      </ol>
+      <a class="btn" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-Windows-9.48.zip">Baixar Windows 9.48 (zip)</a>
     </div>
 
     <div class="card">

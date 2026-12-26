@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://fernandofsantosdev-source.github.io/bee-tv" version="9.48" viewmodes="fullscreen">
+  <tizen:application id="BeeTvFernando.BeeTv" package="BeeTvFernando" required_version="3.0"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.normal.1920.1080"/>
+  <icon src="icon.png"/>
+  <name>BUMBLEE BEE TV</name>
+  <description>Player IPTV: entra com tua conta Xtream/EZServer/FastoCloud ou lista M3U autorizada.</description>
+  <author href="https://github.com/fernandofsantosdev-source">Fernando Fernandes Santos</author>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <access origin="*" subdomains="true"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto"/>
+  <tizen:profile name="tv"/>
+</widget>

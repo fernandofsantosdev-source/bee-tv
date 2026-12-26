@@ -1,0 +1,10 @@
+{
+  "name": "BUMBLEE BEE TV",
+  "short_name": "BEE TV",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "icons": [{ "src": "logo.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -1,6 +1,6 @@
 {
   "name": "nexus-tv",
-  "version": "8.5.0",
+  "version": "9.48.0",
   "private": true,
   "description": "BEE TV - cliente IPTV multiplataforma (Android/Windows/Web)",
   "main": "electron/main.cjs",
