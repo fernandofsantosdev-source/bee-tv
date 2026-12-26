@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BUMBLEE BEE TV — teu player, do teu jeito</title>
-<meta name="description" content="Player IPTV para Android TV e celular: perfis com tema próprio, canais sem duplicar, qualidade escolhida dentro do player e guia de programação.">
+<title>BUMBLEE BEE TV — baixar o app</title>
+<meta name="description" content="Baixa o BUMBLEE BEE TV pra TV box, Smart TV Android, celular Android e Windows. Player IPTV com perfis, temas e atualização automática pelo GitHub.">
 <style>
   :root{--bg:#070707;--panel:#141414;--line:#262626;--text:#f5f5f5;--muted:#b8b8b8;--bee:#ffc400;--bee2:#ff8f00}
   *{box-sizing:border-box;margin:0}
@@ -16,21 +16,36 @@
         box-shadow:0 0 0 3px var(--bee),0 18px 50px rgba(255,196,0,.25)}
   h1{font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.14em;margin:26px 0 4px;font-weight:800}
   h1 .bee{color:var(--bee)}
-  .tag{color:var(--muted);font-size:1.12rem;max-width:620px;margin:10px auto 0}
+  .tag{color:var(--muted);font-size:1.12rem;max-width:640px;margin:10px auto 0}
   .cta{display:inline-block;margin-top:30px;background:linear-gradient(135deg,var(--bee),var(--bee2));
-       color:#111;font-weight:800;font-size:1.05rem;padding:15px 34px;border-radius:999px;
+       color:#111;font-weight:800;font-size:1.1rem;padding:16px 38px;border-radius:999px;
        text-decoration:none;box-shadow:0 12px 34px rgba(255,160,0,.35)}
   .cta:hover{filter:brightness(1.07)}
-  .ver{display:block;margin-top:12px;color:var(--muted);font-size:.92rem}
+  .ver{display:block;margin-top:12px;color:var(--muted);font-size:.95rem}
+  h2{text-align:center;font-size:1.7rem;margin:58px 0 24px;letter-spacing:.04em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .card h3{color:var(--bee);font-size:1.08rem;margin-bottom:8px}
+  .card p,.card li{color:var(--muted);font-size:.98rem}
+  .card ol{padding-left:20px;margin-top:8px}
+  .card .btn{display:inline-block;margin-top:16px;background:linear-gradient(135deg,var(--bee),var(--bee2));
+       color:#111;font-weight:800;padding:11px 24px;border-radius:999px;text-decoration:none}
+  .card .btn.off{background:#2a2a2a;color:#999;pointer-events:none}
+  .badge{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.06em;
+       border:1px solid var(--bee);color:var(--bee);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:2px}
+  .badge.soon{border-color:#555;color:#999}
   .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin:52px 0 8px}
   .shots figure{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
   .shots img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
   .shots figcaption{padding:12px 16px;color:var(--muted);font-size:.95rem}
-  h2{text-align:center;font-size:1.7rem;margin:58px 0 24px;letter-spacing:.04em}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-  .card h3{color:var(--bee);font-size:1.05rem;margin-bottom:8px}
-  .card p{color:var(--muted);font-size:.98rem}
+  .releases{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
+       border-radius:18px;padding:10px 24px}
+  .rel{display:flex;justify-content:space-between;align-items:center;gap:14px;
+       padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .rel:last-child{border-bottom:none}
+  .rel b{color:var(--text)}
+  .rel span{color:var(--muted);font-size:.9rem}
+  .rel a{color:var(--bee);font-weight:700;text-decoration:none;white-space:nowrap}
   .note{max-width:760px;margin:52px auto 0;background:var(--panel);border:1px solid var(--line);
         border-radius:18px;padding:24px;color:var(--muted)}
   .note strong{color:var(--text)}
@@ -43,11 +58,94 @@
   <header>
     <img class="logo" src="logo.png" alt="Logo do BUMBLEE BEE TV: robô abelha amarelo e preto dentro de um círculo com play">
     <h1>BUMBLEE <span class="bee">BEE TV</span></h1>
-    <p class="tag">Teu player IPTV para TV box e celular. Rápido, sem propaganda,
-      com perfis pra família inteira e a qualidade do canal na tua mão.</p>
-    <a class="cta" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar o app (Android)</a>
-    <span class="ver">Versão atual: 9.23 · Android TV e celular · atualiza sozinho pelo app</span>
+    <p class="tag">Teu player IPTV pra TV e celular. Rápido, sem propaganda,
+      com perfis pra família inteira — e quando sair versão nova, o aviso
+      aparece na tela da TV e atualiza pelo controle.</p>
+    <a class="cta" id="cta-latest" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar a última versão (Android)</a>
+    <span class="ver" id="ver-latest">TV box · Smart TV Android · celular Android</span>
   </header>
+
+  <h2>Baixar pro teu aparelho</h2>
+  <section class="grid">
+    <div class="card">
+      <h3>TV box Android <span class="badge">RECOMENDADO</span></h3>
+      <p>O mesmo APK serve pra qualquer TV box Android. Feito e testado
+        numa box fraquinha de 1 GB de RAM.</p>
+      <ol>
+        <li>Baixa o APK no celular ou no PC.</li>
+        <li>Passa pra box por pendrive, ou abre esta página no navegador da box e baixa direto.</li>
+        <li>Abre o arquivo, permite instalar de fontes desconhecidas se pedir, e confirma.</li>
+        <li>Abre o BEE TV e entra com tua conta em <b>CONTA → Adicionar conta</b>.</li>
+      </ol>
+      <a class="btn dl-apk" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar APK</a>
+    </div>
+
+    <div class="card">
+      <h3>Smart TV Android / Google TV</h3>
+      <p>TV com Android TV ou Google TV (TCL, Philips, Sony, Xiaomi e outras)
+        instala o mesmo APK da TV box.</p>
+      <ol>
+        <li>Na TV, instala um gerenciador de arquivos (ex.: File Commander) na Play Store.</li>
+        <li>Baixa o APK pelo navegador da TV ou passa por pendrive.</li>
+        <li>Abre o APK pelo gerenciador e permite a instalação quando pedir.</li>
+        <li>O BEE TV aparece na lista de apps da TV.</li>
+      </ol>
+      <a class="btn dl-apk" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar APK</a>
+    </div>
+
+    <div class="card">
+      <h3>Celular Android</h3>
+      <p>Mesmo app, mesmo APK. Perfis, temas e favoritos iguais aos da TV.</p>
+      <ol>
+        <li>Toca em baixar aqui mesmo, pelo celular.</li>
+        <li>Abre o arquivo baixado e permite instalar quando o Android pedir.</li>
+        <li>Entra com tua conta e assiste.</li>
+      </ol>
+      <a class="btn dl-apk" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/latest">Baixar APK</a>
+    </div>
+
+    <div class="card">
+      <h3>TV Samsung (Tizen) <span class="badge soon">AINDA NÃO</span></h3>
+      <p>Sendo honesto: <b>ainda não existe versão pra Samsung</b>. A TV Samsung
+        usa o sistema Tizen, que não instala APK de Android — nenhum botão
+        aqui vai baixar algo que funcione nela.</p>
+      <p style="margin-top:8px">O caminho hoje é ligar uma <b>TV box Android no HDMI</b>
+        da Samsung e instalar o BEE TV nela. Fica até mais rápido que o
+        sistema da TV.</p>
+      <a class="btn off" href="#" aria-disabled="true">Versão Samsung em estudo</a>
+    </div>
+
+    <div class="card">
+      <h3>Windows <span class="badge soon">VERSÃO ANTIGA</span></h3>
+      <p>Existe instalador Windows, mas ele é da geração antiga do app
+        (5.0) — sem os perfis, temas e melhorias atuais. A versão Windows
+        nova ainda não saiu.</p>
+      <ol>
+        <li>Baixa o instalador e executa.</li>
+        <li>Se o Windows avisar sobre o editor, clica em “Mais informações → Executar assim mesmo”.</li>
+      </ol>
+      <a class="btn" href="https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-Setup-5.0.0.exe">Baixar instalador 5.0</a>
+    </div>
+
+    <div class="card">
+      <h3>Atualização automática</h3>
+      <p>Da versão 9.48 em diante, o app confere sozinho se saiu versão
+        nova no GitHub. Saiu, aparece o aviso na tela inicial da TV:
+        é só apertar <b>Atualizar agora</b> no controle.</p>
+      <p style="margin-top:8px">Também dá pra conferir na mão em
+        <b>CONFIGURAÇÕES → Atualizar app pelo GitHub</b>. Conta, perfis e
+        ajustes ficam — instala por cima.</p>
+    </div>
+  </section>
+
+  <h2>Todas as versões</h2>
+  <div class="releases" id="releases">
+    <div class="rel"><span>Carregando versões do GitHub…</span></div>
+  </div>
+  <p style="text-align:center;color:var(--muted);margin-top:14px;font-size:.95rem">
+    Lista completa em
+    <a href="https://github.com/fernandofsantosdev-source/bee-tv/releases" style="color:var(--bee)">github.com/fernandofsantosdev-source/bee-tv/releases</a>
+  </p>
 
   <section class="shots">
     <figure><img src="img/home.png" alt="Tela inicial com círculos de TV ao vivo, Guia, Filmes e Séries">
@@ -65,27 +163,25 @@
       e dentro do player tu escolhe a cópia: FHD, HD, SD ou reserva.</p></div>
     <div class="card"><h3>Perfis de verdade</h3>
       <p>Até 4 perfis, adulto ou criança, cada um com avatar, tema, favoritos
-      e histórico próprios. O perfil do pai não mistura com o do filho.</p></div>
+      e histórico próprios.</p></div>
     <div class="card"><h3>Feito pra box fraca</h3>
       <p>Nasceu testando numa box de 1 GB de RAM. Catálogo pré-carregado,
       guia em segundo plano e nada de esperar spinner pra assistir.</p></div>
     <div class="card"><h3>Dois motores de vídeo</h3>
-      <p>Motor nativo e VLC no mesmo app, com ajuste de imagem de verdade:
-      brilho, contraste, cor e nitidez aplicados no vídeo.</p></div>
+      <p>Motor nativo e VLC no mesmo app, com ajuste de imagem de verdade
+      dentro do player.</p></div>
     <div class="card"><h3>Guia de programação</h3>
       <p>O que tá passando agora e a seguir, direto na lista de canais e na
-      tela do guia — com o horário certo do programa.</p></div>
+      tela do guia.</p></div>
     <div class="card"><h3>Zero propaganda</h3>
       <p>Sem anúncio, sem tela de venda, sem botão falso. Abriu, escolheu o
       perfil, assistiu.</p></div>
   </section>
 
   <div class="note">
-    <strong>Como usar:</strong> baixa o APK, instala na TV box ou no celular e
-    entra com a tua conta Xtream Codes, EZServer, FastoCloud ou lista M3U em
-    <strong>Conta → Adicionar conta</strong>. O app não fornece canais nem
-    conteúdo — ele é só o player da tua lista autorizada. As atualizações
-    chegam pelo próprio app, em Configurações → Atualizar app.
+    <strong>Importante:</strong> o BEE TV é só o player. Ele não fornece
+    canais nem conteúdo — tu entra com a tua conta Xtream Codes, EZServer,
+    FastoCloud ou lista M3U autorizada, em <strong>CONTA → Adicionar conta</strong>.
   </div>
 
   <footer>
@@ -94,5 +190,53 @@
     código em <a href="https://github.com/fernandofsantosdev-source/bee-tv">github.com/fernandofsantosdev-source/bee-tv</a>
   </footer>
 </div>
+<script>
+(function () {
+  var API = 'https://api.github.com/repos/fernandofsantosdev-source/bee-tv/releases?per_page=12';
+  fetch(API).then(function (r) { return r.json(); }).then(function (rels) {
+    if (!Array.isArray(rels) || !rels.length) throw new Error('vazio');
+    var published = rels.filter(function (r) { return !r.draft; });
+    var latest = published[0];
+    var apk = (latest.assets || []).filter(function (a) {
+      return /\.apk$/i.test(a.name);
+    })[0];
+    if (apk) {
+      document.getElementById('cta-latest').href = apk.browser_download_url;
+      document.querySelectorAll('.dl-apk').forEach(function (a) {
+        a.href = apk.browser_download_url;
+      });
+      document.getElementById('ver-latest').textContent =
+        'Versão atual: ' + latest.tag_name.replace(/^v/, '') +
+        ' · TV box · Smart TV Android · celular Android · atualiza sozinho pelo app';
+    }
+    var box = document.getElementById('releases');
+    box.innerHTML = '';
+    published.slice(0, 10).forEach(function (r) {
+      var a = (r.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
+      var date = new Date(r.published_at).toLocaleDateString('pt-BR');
+      var row = document.createElement('div');
+      row.className = 'rel';
+      var left = document.createElement('div');
+      var b = document.createElement('b');
+      b.textContent = 'Versão ' + r.tag_name.replace(/^v/, '');
+      var s = document.createElement('span');
+      s.textContent = ' · ' + date + (r === latest ? ' · mais nova' : '');
+      left.appendChild(b); left.appendChild(s);
+      row.appendChild(left);
+      if (a) {
+        var link = document.createElement('a');
+        link.href = a.browser_download_url;
+        link.textContent = 'Baixar APK (' + Math.round(a.size / 1048576) + ' MB)';
+        row.appendChild(link);
+      }
+      box.appendChild(row);
+    });
+  }).catch(function () {
+    document.getElementById('releases').innerHTML =
+      '<div class="rel"><span>Não consegui carregar a lista agora — ' +
+      'vê direto no GitHub pelo link abaixo.</span></div>';
+  });
+})();
+</script>
 </body>
 </html>

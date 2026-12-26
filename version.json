@@ -1,6 +1,1 @@
-{
-  "versionCode": 109,
-  "versionName": "9.47",
-  "apkUrl": "https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.47/BEE-TV-release.apk",
-  "notes": "Bem-vindo com nome e cor do perfil, lista pre-carrega antes da home, formulario de perfil navegavel no controle, memoria da grade corrigida."
-}
+{"apkUrl":"https://github.com/fernandofsantosdev-source/bee-tv/releases/download/v9.48/BEE-TV-release.apk","notes":"Atualizacao automatica pelo GitHub: quando sair versao nova, o aviso aparece na tela inicial da TV e atualiza pelo controle, sem perder conta nem ajustes.","versionCode":110,"versionName":"9.48"}

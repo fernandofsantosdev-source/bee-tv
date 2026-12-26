@@ -90,6 +90,15 @@ public class BeeHomeActivity extends Activity {
         setContentView(buildLayout());
         handler.post(clockTick);
         refreshCounts();
+        // Atualizacao via GitHub: confere ao abrir (max. a cada 6h) e
+        // avisa na home se houver versao nova publicada.
+        handler.postDelayed(() -> BeeUpdater.check(this, false, (info, erro) -> {
+            if (info != null && !isFinishing()
+                    && (overlay == null
+                        || overlay.getVisibility() != View.VISIBLE)) {
+                showUpdatePrompt(info);
+            }
+        }), 4000);
         // Vindo da tela de perfis, a abertura ja tocou la.
         if (savedInstanceState == null
                 && !getIntent().getBooleanExtra("profileChosen", false)) {
@@ -940,6 +949,26 @@ public class BeeHomeActivity extends Activity {
             hideOverlay();
             refreshContent();
         }));
+        box.addView(panelButton("Atualizar app pelo GitHub (versão "
+            + BeeUpdater.currentVersionName(this) + ")", false, v -> {
+            hideOverlay();
+            Toast.makeText(this, "Procurando atualização no GitHub…",
+                Toast.LENGTH_SHORT).show();
+            BeeUpdater.check(this, true, (info, erro) -> {
+                if (info != null) {
+                    showUpdatePrompt(info);
+                } else if (erro != null) {
+                    Toast.makeText(this,
+                        "Não consegui conferir agora: " + erro,
+                        Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this,
+                        "Você já está na versão mais nova ("
+                            + BeeUpdater.currentVersionName(this) + ").",
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }));
         box.addView(panelButton("Temas", false, v -> showThemes()));
         box.addView(panelButton("Conta e login", false, v -> showAccount()));
         box.addView(panelButton("Limpar cache do catálogo e do guia", false, v -> {
@@ -970,6 +999,65 @@ public class BeeHomeActivity extends Activity {
         version.setPadding(0, dp(12), 0, 0);
         box.addView(version);
         showOverlay("Configurações", box);
+    }
+
+    // ---------------- Atualizacao via GitHub ----------------
+    private void showUpdatePrompt(BeeUpdater.Info info) {
+        LinearLayout box = panelBox();
+        TextView msg = text("Saiu uma versão nova do BUMBLEE BEE TV: "
+            + info.versionName + " (você está na "
+            + BeeUpdater.currentVersionName(this) + ")."
+            + (info.notes == null || info.notes.isEmpty()
+                ? "" : "\n\n" + info.notes)
+            + "\n\nAtualiza por cima, sem perder conta, perfis nem ajustes.",
+            BeeTheme.text(this), 16, false);
+        msg.setPadding(0, dp(4), 0, dp(18));
+        box.addView(msg);
+        box.addView(panelButton("Atualizar agora", true,
+            v -> startUpdateDownload(info)));
+        box.addView(panelButton("Depois", false, v -> {
+            BeeUpdater.skipVersion(this, info.versionCode);
+            hideOverlay();
+        }));
+        showOverlay("Atualização disponível", box);
+    }
+
+    private void startUpdateDownload(BeeUpdater.Info info) {
+        LinearLayout box = panelBox();
+        TextView status = text("Baixando a versão " + info.versionName + "…",
+            BeeTheme.text(this), 17, true);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, dp(16), 0, dp(16));
+        box.addView(status);
+        showOverlay("Atualizando o app", box);
+        BeeUpdater.download(this, info, new BeeUpdater.DownloadListener() {
+            @Override public void onProgress(int percent) {
+                status.setText(percent >= 0
+                    ? "Baixando a versão " + info.versionName + "… " + percent + "%"
+                    : "Baixando a versão " + info.versionName + "…");
+            }
+
+            @Override public void onDone(java.io.File apk) {
+                hideOverlay();
+                if (BeeUpdater.install(BeeHomeActivity.this, apk)) {
+                    Toast.makeText(BeeHomeActivity.this,
+                        "Confirma a instalação na tela do Android.",
+                        Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(BeeHomeActivity.this,
+                        "Libera a instalação nessa tela e toca em "
+                            + "Configurações → Atualizar app de novo.",
+                        Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override public void onError(String message) {
+                hideOverlay();
+                Toast.makeText(BeeHomeActivity.this,
+                    "Não consegui baixar a atualização: " + message,
+                    Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void showExitConfirm() {
