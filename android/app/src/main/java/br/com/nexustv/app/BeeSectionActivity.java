@@ -994,15 +994,15 @@ public class BeeSectionActivity extends Activity {
             chip.setFocusable(true);
             chip.setPadding(dp(20), dp(10), dp(20), dp(10));
             chip.setBackground(selected ? accentGradient(99)
-                : rounded(Color.parseColor("#1E1E1E"), 99,
-                    Color.parseColor("#333333"), 1));
+                : rounded(BeeTheme.surface(this), 99,
+                    BeeTheme.border(this), 1));
             chip.setTextColor(selected ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
             chip.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus && !selected) {
                     chip.setBackground(rounded(Color.parseColor("#262626"), 99, accent, 2));
                 } else if (!selected) {
-                    chip.setBackground(rounded(Color.parseColor("#1E1E1E"), 99,
-                        Color.parseColor("#333333"), 1));
+                    chip.setBackground(rounded(BeeTheme.surface(this), 99,
+                        BeeTheme.border(this), 1));
                 }
             });
             chip.setOnClickListener(v -> {

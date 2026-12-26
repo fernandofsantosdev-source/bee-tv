@@ -270,7 +270,7 @@ public class BeeProfileActivity extends Activity {
         String[] ownTheme = BeeTheme.themeForProfile(this, name);
         TextView tag = text(isCurrent ? "ÚLTIMO USADO"
             : ownTheme[1].toUpperCase(java.util.Locale.ROOT),
-            Color.parseColor(ownTheme[3]), 11, true);
+            Color.parseColor(ownTheme[2]), 11, true);
         tag.setLetterSpacing(0.12f);
         tag.setMaxLines(1);
         tag.setGravity(Gravity.CENTER);
@@ -280,9 +280,9 @@ public class BeeProfileActivity extends Activity {
         card.setOnFocusChangeListener((v, hasFocus) -> {
             card.setScaleX(hasFocus ? 1.09f : 1f);
             card.setScaleY(hasFocus ? 1.09f : 1f);
-            disc.setRing(hasFocus, Color.WHITE);
+            disc.setRing(hasFocus, BeeTheme.isLight(this) ? accent : Color.WHITE);
             disc.setElevation(hasFocus ? dp(22) : dp(12));
-            nameView.setTextColor(hasFocus ? accent2 : Color.WHITE);
+            nameView.setTextColor(hasFocus ? accent : BeeTheme.text(this));
         });
         card.setOnClickListener(v -> choose(name));
         card.setOnLongClickListener(v -> {

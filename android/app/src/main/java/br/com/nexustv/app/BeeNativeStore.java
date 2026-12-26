@@ -76,7 +76,7 @@ public class BeeNativeStore {
     // texto puro vazava a conta pra quem pegasse o arquivo/backup.
     private static final String ENC_PREFIX = "BEE1:";
 
-    private static javax.crypto.SecretKey secretKey() throws Exception {
+    private static synchronized javax.crypto.SecretKey secretKey() throws Exception {
         java.security.KeyStore ks =
             java.security.KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
@@ -106,15 +106,19 @@ public class BeeNativeStore {
         try {
             javax.crypto.Cipher cipher =
                 javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, secretKey());
-            byte[] iv = cipher.getIV();
+            byte[] iv = new byte[12];
+            new java.security.SecureRandom().nextBytes(iv);
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, secretKey(),
+                new javax.crypto.spec.GCMParameterSpec(128, iv));
             byte[] data = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
-            byte[] all = new byte[iv.length + data.length];
-            System.arraycopy(iv, 0, all, 0, iv.length);
-            System.arraycopy(data, 0, all, iv.length, data.length);
+            byte[] all = new byte[1 + iv.length + data.length];
+            all[0] = (byte) iv.length;
+            System.arraycopy(iv, 0, all, 1, iv.length);
+            System.arraycopy(data, 0, all, 1 + iv.length, data.length);
             return ENC_PREFIX + android.util.Base64.encodeToString(
                 all, android.util.Base64.NO_WRAP);
         } catch (Exception e) {
+            android.util.Log.e("BeeStore", "encryptCatalog falhou", e);
             return plain;
         }
     }
@@ -125,14 +129,32 @@ public class BeeNativeStore {
             byte[] all = android.util.Base64.decode(
                 stored.substring(ENC_PREFIX.length()),
                 android.util.Base64.NO_WRAP);
-            byte[] iv = java.util.Arrays.copyOfRange(all, 0, 12);
-            javax.crypto.Cipher cipher =
-                javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, secretKey(),
-                new javax.crypto.spec.GCMParameterSpec(128, iv));
-            byte[] data = cipher.doFinal(all, 12, all.length - 12);
-            return new String(data, StandardCharsets.UTF_8);
+            // Formato novo: [tamIV][IV][dados]. Antigo: IV de 12 ou 16.
+            int[][] attempts = (all.length > 1 && all[0] == 12)
+                ? new int[][]{{1, 12}, {0, 12}}
+                : new int[][]{{0, 12}};
+            Exception last = null;
+            for (int[] attempt : attempts) {
+                int offset = attempt[0];
+                int ivLen = attempt[1];
+                try {
+                    byte[] iv = java.util.Arrays.copyOfRange(
+                        all, offset, offset + ivLen);
+                    javax.crypto.Cipher cipher =
+                        javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                    cipher.init(javax.crypto.Cipher.DECRYPT_MODE, secretKey(),
+                        new javax.crypto.spec.GCMParameterSpec(128, iv));
+                    byte[] data = cipher.doFinal(
+                        all, offset + ivLen, all.length - offset - ivLen);
+                    return new String(data, StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    last = e;
+                }
+            }
+            android.util.Log.e("BeeStore", "decryptCatalog falhou", last);
+            return null;
         } catch (Exception e) {
+            android.util.Log.e("BeeStore", "decryptCatalog falhou", e);
             return null;
         }
     }
@@ -146,7 +168,18 @@ public class BeeNativeStore {
                 String raw = read(context, "catalog.json");
                 if (raw != null && !raw.trim().isEmpty()
                         && !"{}".equals(raw.trim())) {
+                    // Backup em texto puro ate confirmar que o cifrado le.
+                    write(context, "catalog-backup.json", raw);
                     write(context, "catalog.json", raw);
+                    String check = read(context, "catalog.json");
+                    if (raw.equals(check)) {
+                        new File(context.getFilesDir(),
+                            "catalog-backup.json").delete();
+                    } else {
+                        android.util.Log.e("BeeStore",
+                            "migracao nao verificou; restaurando backup");
+                        write(context, "catalog.json", raw);
+                    }
                 }
             } catch (Exception ignored) {}
         }, "bee-migrate-catalog").start();
@@ -164,8 +197,15 @@ public class BeeNativeStore {
                 while ((n = reader.read(buffer)) > 0) sb.append(buffer, 0, n);
             }
             String text = sb.toString();
-            return "catalog.json".equals(name)
-                ? decryptCatalog(text) : text;
+            if ("catalog.json".equals(name)) {
+                String plain = decryptCatalog(text);
+                if (plain == null) {
+                    String backup = read(context, "catalog-backup.json");
+                    if (backup != null) return backup;
+                }
+                return plain;
+            }
+            return text;
         } catch (Exception e) {
             return null;
         }

@@ -72,7 +72,7 @@ public class BeeCatalogActivity extends Activity {
     public interface ResultCallback { void onResult(String resultJson); }
     public static ResultCallback callback;
 
-    static final int BG = Color.parseColor("#050505");
+    static int BG = Color.parseColor("#050505");
     int PANEL = Color.parseColor("#0D0D0D");
     int PANEL2 = Color.parseColor("#1B1B1B");
     int accent = Color.parseColor("#FFC400");
@@ -227,7 +227,7 @@ public class BeeCatalogActivity extends Activity {
         TEXT = BeeTheme.text(this);
         MUTED = BeeTheme.muted(this);
         LINE = BeeTheme.border(this);
-        LINE = BeeTheme.border(this);
+        BG = BeeTheme.bgMid(this);
         kind = "live".equals(tab) ? "live"
             : "series".equals(tab) ? "series"
             : "favorites".equals(tab) || "history".equals(tab) || "search".equals(tab)

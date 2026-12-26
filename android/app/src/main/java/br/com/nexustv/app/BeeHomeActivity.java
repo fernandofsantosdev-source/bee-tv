@@ -424,7 +424,7 @@ public class BeeHomeActivity extends Activity {
                 countView.setBackground(rounded(
                     BeeTheme.isLight(this) ? 0xFF111116 : BeeTheme.shade(accent, 64),
                     99, accent, 1));
-                countView.setTextColor(Color.WHITE);
+                countView.setTextColor(BeeTheme.text(this));
             } else {
                 box.setBackground(new CircleDrawable(false));
                 box.setElevation(dp(10));
@@ -554,7 +554,7 @@ public class BeeHomeActivity extends Activity {
         button.setFocusable(true);
         button.setPadding(dp(22), dp(13), dp(22), dp(13));
         button.setBackground(primary ? accentGradient(12)
-            : rounded(Color.parseColor("#1E1E1E"), 12, Color.parseColor("#333333"), 1));
+            : rounded(BeeTheme.surface(this), 12, BeeTheme.border(this), 1));
         button.setTextColor(primary ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
         button.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
@@ -564,8 +564,8 @@ public class BeeHomeActivity extends Activity {
                 button.setBackground(d);
             } else {
                 button.setBackground(primary ? accentGradient(12)
-                    : rounded(Color.parseColor("#1E1E1E"), 12,
-                        Color.parseColor("#333333"), 1));
+                    : rounded(BeeTheme.surface(this), 12,
+                        BeeTheme.border(this), 1));
             }
         });
         button.setOnClickListener(click);
@@ -587,8 +587,8 @@ public class BeeHomeActivity extends Activity {
             input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         }
-        input.setBackground(rounded(Color.parseColor("#1E1E1E"), 12,
-            Color.parseColor("#333333"), 1));
+        input.setBackground(rounded(BeeTheme.surface(this), 12,
+            BeeTheme.border(this), 1));
         input.setPadding(dp(18), dp(13), dp(18), dp(13));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -756,8 +756,8 @@ public class BeeHomeActivity extends Activity {
                     ? "" : "  •  usuário " + mask(source.username);
                 TextView row = text("●  " + typeLabel(source.type) + "  •  " + host + user, BeeTheme.text(this), 15, true);
                 row.setPadding(dp(16), dp(13), dp(16), dp(13));
-                row.setBackground(rounded(Color.parseColor("#161616"), 12,
-                    Color.parseColor("#2A2A2A"), 1));
+                row.setBackground(rounded(BeeTheme.surface(this), 12,
+                    BeeTheme.border(this), 1));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -870,8 +870,8 @@ public class BeeHomeActivity extends Activity {
             row.setClickable(true);
             row.setPadding(dp(18), dp(14), dp(18), dp(14));
             row.setBackground(selected ? accentGradient(14)
-                : rounded(Color.parseColor("#161616"), 14,
-                    Color.parseColor("#2A2A2A"), 1));
+                : rounded(BeeTheme.surface(this), 14,
+                    BeeTheme.border(this), 1));
             View dot = new View(this);
             GradientDrawable dotBg = new GradientDrawable();
             dotBg.setShape(GradientDrawable.OVAL);
@@ -893,8 +893,8 @@ public class BeeHomeActivity extends Activity {
                 if (hasFocus && !selected) {
                     row.setBackground(rounded(Color.parseColor("#262626"), 14, accent, 2));
                 } else if (!selected) {
-                    row.setBackground(rounded(Color.parseColor("#161616"), 14,
-                        Color.parseColor("#2A2A2A"), 1));
+                    row.setBackground(rounded(BeeTheme.surface(this), 14,
+                        BeeTheme.border(this), 1));
                 }
             });
             row.setOnClickListener(v -> {
