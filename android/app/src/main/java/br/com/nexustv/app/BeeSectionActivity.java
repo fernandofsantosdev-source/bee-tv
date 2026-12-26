@@ -669,7 +669,7 @@ public class BeeSectionActivity extends Activity {
         loadingOverlay = new FrameLayout(this);
         loadingOverlay.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            new int[]{BeeTheme.blend(accent, 0.82), BeeTheme.blend(accent, 0.95)}));
+            new int[]{BeeTheme.bgTop(this), BeeTheme.bgBottom(this)}));
         loadingOverlay.setFocusable(true);
         loadingOverlay.setClickable(true);
 
@@ -688,23 +688,33 @@ public class BeeSectionActivity extends Activity {
         try (java.io.InputStream in = getAssets().open("public/logo.png")) {
             logo.setImageBitmap(BitmapFactory.decodeStream(in));
         } catch (Exception ignored) {}
-        logo.setElevation(dp(14));
-        panel.addView(logo, new LinearLayout.LayoutParams(dp(152), dp(152)));
+        logo.setElevation(dp(4));
+        LinearLayout.LayoutParams logoLp =
+            new LinearLayout.LayoutParams(dp(128), dp(128));
+        logoLp.gravity = Gravity.CENTER_HORIZONTAL;
+        panel.addView(logo, logoLp);
 
         TextView brand = text("BUMBLEE BEE TV", BeeTheme.text(this), 15, true);
-        brand.setLetterSpacing(0.3f);
+        brand.setLetterSpacing(0.18f);
+        brand.setGravity(Gravity.CENTER);
         brand.setPadding(0, dp(18), 0, 0);
-        panel.addView(brand);
+        panel.addView(brand, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView titleView = text(title, BeeTheme.text(this), 30, true);
         titleView.setGravity(Gravity.CENTER);
         titleView.setPadding(0, dp(10), 0, 0);
-        panel.addView(titleView);
+        panel.addView(titleView, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT));
 
         loadingStep = text("Conectando no painel…", accent2, 17, true);
         loadingStep.setGravity(Gravity.CENTER);
         loadingStep.setPadding(0, dp(12), 0, 0);
-        panel.addView(loadingStep);
+        panel.addView(loadingStep, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ProgressBar bar = new ProgressBar(this, null,
             android.R.attr.progressBarStyleHorizontal);
@@ -722,10 +732,14 @@ public class BeeSectionActivity extends Activity {
             BeeTheme.muted(this), 14, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, dp(18), 0, 0);
-        panel.addView(hint);
+        panel.addView(hint, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
-            dp(720), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        panel.setPadding(dp(80), 0, dp(80), 0);
         loadingOverlay.addView(panel, panelLp);
         ((ViewGroup) getWindow().getDecorView()).addView(loadingOverlay,
             new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

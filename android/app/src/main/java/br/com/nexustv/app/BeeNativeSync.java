@@ -128,6 +128,8 @@ public class BeeNativeSync {
                 if (old.has("history")) root.put("history", old.optJSONArray("history"));
                 root.put("theme", BeeTheme.id(context));
                 BeeNativeStore.write(context, "catalog.json", root.toString());
+                BeeNativeStore.writeCounts(context, live, movies, series,
+                    okSources.size());
                 int doneLive = live, doneMovies = movies, doneSeries = series;
                 post(progress, true,
                     "Conteúdo atualizado: " + live + " canais, " + movies

@@ -696,7 +696,7 @@ public class BeeHomeActivity extends Activity {
                 if (!syncing) {
                     statusView.setText(snap.total() > 0
                         ? fmt(snap.total()) + " itens prontos  •  "
-                            + snap.sources.size() + (snap.sources.size() == 1
+                            + Math.max(snap.sourceCount, snap.sources.size()) + (Math.max(snap.sourceCount, snap.sources.size()) == 1
                                 ? " conta conectada" : " contas conectadas")
                             + "  •  Perfil " + BeeNativeStore.currentProfile(BeeHomeActivity.this)
                         : "Nenhuma conta ainda — toca em CONTA pra entrar com Xtream ou M3U.");

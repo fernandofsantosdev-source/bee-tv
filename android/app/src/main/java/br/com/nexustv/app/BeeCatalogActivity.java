@@ -281,8 +281,9 @@ public class BeeCatalogActivity extends Activity {
     }
 
     private GradientDrawable yellowGradient(float radius) {
+        int base = BeeTheme.isLight(this) ? 0xFFFFC400 : accent;
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, new int[]{BeeTheme.blend(accent, 0.10), BeeTheme.blend(accent, 0.46)});
+            GradientDrawable.Orientation.TL_BR, new int[]{BeeTheme.blend(base, 0.10), BeeTheme.blend(base, 0.46)});
         d.setCornerRadius(dp(radius));
         return d;
     }
@@ -1562,14 +1563,14 @@ public class BeeCatalogActivity extends Activity {
         b.setTextSize(13);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setAllCaps(false);
-        b.setTextColor(TEXT);
+        b.setTextColor(Color.WHITE);
         b.setFocusable(true);
         b.setBackground(rounded(Color.parseColor("#CC161616"), 99, LINE, 1));
         b.setPadding(dp(16), dp(7), dp(16), dp(7));
         b.setOnFocusChangeListener((v, hasFocus) -> {
             b.setBackground(hasFocus ? yellowGradient(99)
                 : rounded(Color.parseColor("#CC161616"), 99, LINE, 1));
-            b.setTextColor(hasFocus ? Color.BLACK : TEXT);
+            b.setTextColor(hasFocus ? Color.BLACK : Color.WHITE);
         });
         return b;
     }
@@ -2948,7 +2949,7 @@ public class BeeCatalogActivity extends Activity {
                 Color.TRANSPARENT, 0));
             TextView title = new TextView(BeeCatalogActivity.this);
             title.setId(1);
-            title.setTextColor(TEXT);
+            title.setTextColor(Color.WHITE);
             title.setTextSize(15.5f);
             title.setTypeface(Typeface.DEFAULT_BOLD);
             title.setMaxLines(1);
@@ -3021,7 +3022,7 @@ public class BeeCatalogActivity extends Activity {
             holder.meta.setVisibility(holder.meta.getText().length() == 0
                 ? View.GONE : View.VISIBLE);
             holder.meta.setTextColor(done ? Color.parseColor("#4ADE80")
-                : wpos > 30 ? accent : accent2);
+                : wpos > 30 ? 0xFFFFC400 : 0xFFBDBDBD);
             holder.itemView.setAlpha(done ? 0.72f : 1f);
             holder.itemView.setOnLongClickListener(v -> {
                 BeeNativeStore.setEpisodeWatched(BeeCatalogActivity.this, key, !done);

@@ -62,6 +62,7 @@ public class BeeNativeStore {
         public int history;
         public String theme = "";
         public List<Source> sources = new ArrayList<>();
+        public int sourceCount;
         public List<Item> liveItems = new ArrayList<>();
         public Map<String, List<String[]>> epg = new HashMap<>();
 
@@ -165,6 +166,14 @@ public class BeeNativeStore {
             try {
                 File file = new File(context.getFilesDir(), "catalog.json");
                 if (!file.exists()) return;
+                // Ja cifrado: nao toca no arquivo (reescrever toda abertura
+                // invalidava o cache e forcava reparse da lista inteira).
+                try (FileInputStream in = new FileInputStream(file)) {
+                    byte[] head = new byte[4];
+                    int n = in.read(head);
+                    if (n == 4 && "BEE1".equals(
+                            new String(head, StandardCharsets.UTF_8))) return;
+                }
                 String raw = read(context, "catalog.json");
                 if (raw != null && !raw.trim().isEmpty()
                         && !"{}".equals(raw.trim())) {
@@ -206,9 +215,19 @@ public class BeeNativeStore {
                 return plain;
             }
             return text;
-        } catch (Exception e) {
+        } catch (Exception | OutOfMemoryError e) {
             return null;
         }
+    }
+
+    public static void writeCounts(Context context, int live, int movies,
+                                   int series, int sources) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("live", live); o.put("movies", movies);
+            o.put("series", series); o.put("sources", sources);
+            write(context, "counts.json", o.toString());
+        } catch (Exception ignored) {}
     }
 
     private static List<Source> cachedSources = null;
@@ -327,6 +346,25 @@ public class BeeNativeStore {
         Snapshot snap = new Snapshot();
         if (!withLiveAndEpg) {
             try {
+                String countsRaw = read(context, "counts.json");
+                if (countsRaw != null) {
+                    JSONObject c = new JSONObject(countsRaw);
+                    snap.live = c.optInt("live");
+                    snap.movies = c.optInt("movies");
+                    snap.series = c.optInt("series");
+                    snap.sourceCount = c.optInt("sources");
+                }
+            } catch (Exception ignored) {}
+            if (snap.live + snap.movies + snap.series > 0) {
+                try {
+                    String favRaw = read(context, "favorites.json");
+                    if (favRaw != null) snap.favorites = new JSONArray(favRaw).length();
+                    String histRaw = read(context, "history.json");
+                    if (histRaw != null) snap.history = new JSONArray(histRaw).length();
+                } catch (Exception ignored) {}
+                return snap;
+            }
+            try {
                 String raw = read(context, "catalog.json");
                 if (raw != null) {
                     snap.live = countOccurrences(raw, "\"kind\":\"live\"");
@@ -338,7 +376,12 @@ public class BeeNativeStore {
                     }
                 }
                 snap.sources = sources(context);
-            } catch (Exception ignored) {}
+                snap.sourceCount = snap.sources.size();
+                if (snap.live + snap.movies + snap.series > 0) {
+                    writeCounts(context, snap.live, snap.movies,
+                        snap.series, snap.sourceCount);
+                }
+            } catch (Exception | OutOfMemoryError ignored) {}
             try {
                 String favRaw = read(context, "favorites.json");
                 if (favRaw != null) snap.favorites = new JSONArray(favRaw).length();
