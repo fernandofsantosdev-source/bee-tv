@@ -70,6 +70,88 @@ public class BeeNativeStore {
         }
     }
 
+
+    // ---- Catalogo cifrado em repouso (AES-GCM, chave no AndroidKeyStore).
+    // As URLs dos itens carregam usuario/senha do painel; catalog.json em
+    // texto puro vazava a conta pra quem pegasse o arquivo/backup.
+    private static final String ENC_PREFIX = "BEE1:";
+
+    private static javax.crypto.SecretKey secretKey() throws Exception {
+        java.security.KeyStore ks =
+            java.security.KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (!ks.containsAlias("bee-catalog")) {
+            android.security.keystore.KeyGenParameterSpec spec =
+                new android.security.keystore.KeyGenParameterSpec.Builder(
+                    "bee-catalog",
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT
+                        | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(
+                        android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(
+                        android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build();
+            javax.crypto.KeyGenerator gen = javax.crypto.KeyGenerator
+                .getInstance(
+                    android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
+                    "AndroidKeyStore");
+            gen.init(spec);
+            gen.generateKey();
+        }
+        return (javax.crypto.SecretKey) ks.getKey("bee-catalog", null);
+    }
+
+    public static String encryptCatalog(String plain) {
+        try {
+            javax.crypto.Cipher cipher =
+                javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, secretKey());
+            byte[] iv = cipher.getIV();
+            byte[] data = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            byte[] all = new byte[iv.length + data.length];
+            System.arraycopy(iv, 0, all, 0, iv.length);
+            System.arraycopy(data, 0, all, iv.length, data.length);
+            return ENC_PREFIX + android.util.Base64.encodeToString(
+                all, android.util.Base64.NO_WRAP);
+        } catch (Exception e) {
+            return plain;
+        }
+    }
+
+    public static String decryptCatalog(String stored) {
+        if (stored == null || !stored.startsWith(ENC_PREFIX)) return stored;
+        try {
+            byte[] all = android.util.Base64.decode(
+                stored.substring(ENC_PREFIX.length()),
+                android.util.Base64.NO_WRAP);
+            byte[] iv = java.util.Arrays.copyOfRange(all, 0, 12);
+            javax.crypto.Cipher cipher =
+                javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, secretKey(),
+                new javax.crypto.spec.GCMParameterSpec(128, iv));
+            byte[] data = cipher.doFinal(all, 12, all.length - 12);
+            return new String(data, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Migra catalogo antigo em texto puro pra cifrado, em segundo plano. */
+    public static void migrateCatalogEncryption(Context context) {
+        new Thread(() -> {
+            try {
+                File file = new File(context.getFilesDir(), "catalog.json");
+                if (!file.exists()) return;
+                String raw = read(context, "catalog.json");
+                if (raw != null && !raw.trim().isEmpty()
+                        && !"{}".equals(raw.trim())) {
+                    write(context, "catalog.json", raw);
+                }
+            } catch (Exception ignored) {}
+        }, "bee-migrate-catalog").start();
+    }
+
     public static String read(Context context, String name) {
         try {
             File file = new File(context.getFilesDir(), name);
@@ -81,7 +163,9 @@ public class BeeNativeStore {
                 int n;
                 while ((n = reader.read(buffer)) > 0) sb.append(buffer, 0, n);
             }
-            return sb.toString();
+            String text = sb.toString();
+            return "catalog.json".equals(name)
+                ? decryptCatalog(text) : text;
         } catch (Exception e) {
             return null;
         }
@@ -95,14 +179,16 @@ public class BeeNativeStore {
             cachedSources = null;
             cachedSourcesStamp = -1L;
         }
+        String stored = "catalog.json".equals(name)
+            ? encryptCatalog(content) : content;
         File file = new File(context.getFilesDir(), name);
         File tmp = new File(context.getFilesDir(), name + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(content.getBytes(StandardCharsets.UTF_8));
+            out.write(stored.getBytes(StandardCharsets.UTF_8));
         }
         if (!tmp.renameTo(file)) {
             try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write(content.getBytes(StandardCharsets.UTF_8));
+                out.write(stored.getBytes(StandardCharsets.UTF_8));
             }
             tmp.delete();
         }

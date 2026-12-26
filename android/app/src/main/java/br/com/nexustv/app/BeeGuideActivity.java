@@ -368,16 +368,20 @@ public class BeeGuideActivity extends Activity {
                 List<String[]> programs = snapshot.epg.get(channel.tvgId);
                 long now = System.currentTimeMillis();
                 if (programs != null) {
+                    // Mesmo criterio do painel (dedupePrograms): entre
+                    // programas sobrepostos vale o que comecou por ultimo.
+                    String[] current = null;
                     for (String[] program : programs) {
                         try {
                             long start = Long.parseLong(program[1]);
                             long stop = Long.parseLong(program[2]);
-                            if (start <= now && now < stop) {
-                                nowProgram = "Agora: " + program[0];
-                                break;
+                            if (start <= now && now < stop && (current == null
+                                    || start > Long.parseLong(current[1]))) {
+                                current = program;
                             }
                         } catch (Exception ignored) {}
                     }
+                    if (current != null) nowProgram = "Agora: " + current[0];
                 }
             }
             holder.sub.setText(nowProgram != null ? nowProgram : channel.category);

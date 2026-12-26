@@ -227,7 +227,7 @@ public class BeeNativeSync {
         Exception lastError = null;
         for (String candidate : serverCandidates(source.url)) {
             try {
-                JSONObject info = new JSONObject(httpGet(apiUrl(candidate, source, null), 20000));
+                JSONObject info = new JSONObject(httpGet(apiUrl(candidate, source, null), 7000));
                 JSONObject user = info.optJSONObject("user_info");
                 Object auth = user != null ? user.opt("auth") : null;
                 if (!"1".equals(String.valueOf(auth)) && !"true".equals(String.valueOf(auth))) {

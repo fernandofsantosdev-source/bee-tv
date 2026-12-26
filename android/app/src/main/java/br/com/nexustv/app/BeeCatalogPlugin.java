@@ -29,10 +29,7 @@ public class BeeCatalogPlugin extends Plugin {
         }
         new Thread(() -> {
             try {
-                File file = new File(getContext().getFilesDir(), name);
-                try (FileOutputStream out = new FileOutputStream(file)) {
-                    out.write(content.getBytes(StandardCharsets.UTF_8));
-                }
+                BeeNativeStore.write(getContext(), name, content);
                 call.resolve(new JSObject().put("ok", true).put("bytes", content.length()));
             } catch (Exception e) {
                 call.reject("falha ao gravar " + name, e);

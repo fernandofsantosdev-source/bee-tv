@@ -72,6 +72,7 @@ public class BeeHomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        BeeNativeStore.migrateCatalogEncryption(this);
         BeeCatalogActivity.preload(this);
         // Quem esta assistindo? (estilo Netflix, da pra desligar na tela)
         boolean askProfile = getSharedPreferences("bee-native", MODE_PRIVATE)

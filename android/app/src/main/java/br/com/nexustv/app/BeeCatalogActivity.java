@@ -985,7 +985,9 @@ public class BeeCatalogActivity extends Activity {
                 int n;
                 while ((n = r.read(buf)) > 0) sb.append(buf, 0, n);
             }
-            return sb.toString();
+            String text = sb.toString();
+            return "catalog.json".equals(name)
+                ? BeeNativeStore.decryptCatalog(text) : text;
         } catch (Exception e) {
             return null;
         }
@@ -1096,7 +1098,9 @@ public class BeeCatalogActivity extends Activity {
                 int n;
                 while ((n = r.read(buf)) > 0) sb.append(buf, 0, n);
             }
-            return sb.toString();
+            String text = sb.toString();
+            return "catalog.json".equals(name)
+                ? BeeNativeStore.decryptCatalog(text) : text;
         } catch (Exception e) {
             return null;
         }
