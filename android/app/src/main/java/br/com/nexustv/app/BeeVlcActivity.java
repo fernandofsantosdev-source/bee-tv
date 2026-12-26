@@ -67,6 +67,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         } catch (Exception ignored) {}
     }
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable imageRestart;
     private boolean finished = false;
     private boolean everPlaying = false;
     private long lastSeenTime = -1;
@@ -669,11 +670,16 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
             .putInt("sharpness", sharpness)
             .apply();
         if (ui != null) ui.setBrightnessOverlay(100);
-        // Filtro novo so entra reiniciando o fluxo no mesmo ponto.
-        if (mediaPlayer != null && currentUrl != null && !finished) {
-            long pos = isLive ? 0 : Math.max(0, mediaPlayer.getTime());
-            playUrl(currentUrl, pos);
-        }
+        // Filtro novo so entra reiniciando o fluxo: espera parar de mexer
+        // (800ms) pra nao travar a cada clique/slider.
+        if (imageRestart != null) handler.removeCallbacks(imageRestart);
+        imageRestart = () -> {
+            if (mediaPlayer != null && currentUrl != null && !finished) {
+                long pos = isLive ? 0 : Math.max(0, mediaPlayer.getTime());
+                playUrl(currentUrl, pos);
+            }
+        };
+        handler.postDelayed(imageRestart, 800);
     }
 
     @Override public String[] aspectOptions() {
@@ -716,6 +722,27 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         getSharedPreferences("bee-player", MODE_PRIVATE).edit()
             .putString("eqPreset", preset).apply();
         BeeAudioPlugin.applyEqNative(bands, bass, surround, loudness);
+        applyVlcEq(bands, bass, loudness);
+    }
+
+    /** Equalizador de verdade dentro do VLC (sessao do Android nao pega nele). */
+    private void applyVlcEq(double[] bands, int bass, int loudness) {
+        if (mediaPlayer == null || bands == null) return;
+        try {
+            MediaPlayer.Equalizer eq = MediaPlayer.Equalizer.create();
+            int count = MediaPlayer.Equalizer.getBandCount();
+            for (int i = 0; i < count; i++) {
+                double pos = count <= 1 ? 0
+                    : i * (bands.length - 1) / (double) (count - 1);
+                int lo = (int) Math.floor(pos);
+                int hi = Math.min(bands.length - 1, lo + 1);
+                double amp = bands[lo] + (bands[hi] - bands[lo]) * (pos - lo);
+                if (i < 2) amp += bass / 12.0;
+                eq.setAmp(i, (float) Math.max(-20, Math.min(20, amp)));
+            }
+            eq.setPreAmp((float) Math.max(-12, Math.min(12, loudness / 8.0)));
+            mediaPlayer.setEqualizer(eq);
+        } catch (Throwable ignored) {}
     }
 
     @Override public java.util.List<String> subtitleOptions() {

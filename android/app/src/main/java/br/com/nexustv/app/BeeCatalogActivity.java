@@ -3024,17 +3024,48 @@ public class BeeCatalogActivity extends Activity {
             holder.meta.setTextColor(done ? Color.parseColor("#4ADE80")
                 : wpos > 30 ? 0xFFFFC400 : 0xFFBDBDBD);
             holder.itemView.setAlpha(done ? 0.72f : 1f);
-            holder.itemView.setOnLongClickListener(v -> {
+            Runnable toggleWatched = () -> {
                 BeeNativeStore.setEpisodeWatched(BeeCatalogActivity.this, key, !done);
                 watchedCache = null;
                 Toast.makeText(BeeCatalogActivity.this,
                     !done ? "Episódio marcado como assistido ✓"
                           : "Episódio desmarcado",
                     Toast.LENGTH_SHORT).show();
-                notifyDataSetChanged();
+                int pos = holder.getAdapterPosition();
+                if (pos >= 0) notifyItemChanged(pos);
+            };
+            holder.itemView.setOnLongClickListener(v -> {
+                toggleWatched.run();
                 return true;
             });
+            // D-pad: segurar OK nao dispara long-click; detectar na tecla
+            // e consumir o soltar pra nao tocar o episodio nem sair.
+            final long[] downAt = {0};
+            final boolean[] longDone = {false};
+            holder.itemView.setOnKeyListener((v, keyCode, event) -> {
+                if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                        && keyCode != android.view.KeyEvent.KEYCODE_ENTER) {
+                    return false;
+                }
+                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                    if (event.getRepeatCount() == 0) {
+                        downAt[0] = System.currentTimeMillis();
+                        longDone[0] = false;
+                    } else if (!longDone[0]
+                            && System.currentTimeMillis() - downAt[0] > 600) {
+                        longDone[0] = true;
+                        toggleWatched.run();
+                    }
+                    return longDone[0];
+                }
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                        && longDone[0]) {
+                    return true;
+                }
+                return false;
+            });
             holder.itemView.setOnClickListener(v -> {
+                if (longDone[0]) { longDone[0] = false; return; }
                 Item series = detailItem;
                 if (series != null) {
                     playEpisode(series, ep,
