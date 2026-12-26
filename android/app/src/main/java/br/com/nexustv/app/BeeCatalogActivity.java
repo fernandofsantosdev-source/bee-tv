@@ -562,7 +562,7 @@ public class BeeCatalogActivity extends Activity {
         if (previewItem == item && previewVlcPlaying) return;
         if (pendingPreview != null) handler.removeCallbacks(pendingPreview);
         pendingPreview = () -> previewChannel(item, 0);
-        handler.postDelayed(pendingPreview, 300);
+        handler.postDelayed(pendingPreview, 450);
     }
 
     /** Copia que a pessoa escolheu no player pra este canal. */
@@ -674,6 +674,41 @@ public class BeeCatalogActivity extends Activity {
         };
         handler.postDelayed(previewWatchdog,
             8000);
+        // Vigia: previa congelada (sem avancar posicao) reconecta sozinha.
+        if (previewStallCheck != null) handler.removeCallbacks(previewStallCheck);
+        previewLastTime = -1;
+        previewStallSince = 0;
+        previewStallCheck = new Runnable() {
+            @Override public void run() {
+                if (finished || generation != previewGeneration
+                        || previewPlayer == null) return;
+                int state = previewPlayer.getPlaybackState();
+                long pos = previewPlayer.getCurrentPosition();
+                if (state == Player.STATE_READY
+                        || state == Player.STATE_BUFFERING) {
+                    if (pos != previewLastTime) {
+                        previewLastTime = pos;
+                        previewStallSince = 0;
+                    } else if (previewStallSince == 0) {
+                        previewStallSince = System.currentTimeMillis();
+                    } else if (System.currentTimeMillis()
+                            - previewStallSince > 6000) {
+                        previewStallSince = 0;
+                        previewLastTime = -1;
+                        try {
+                            previewPlayer.seekToDefaultPosition();
+                            previewPlayer.prepare();
+                            previewPlayer.setPlayWhenReady(true);
+                        } catch (Exception ignored) {
+                            previewWithVlc(watched);
+                            return;
+                        }
+                    }
+                }
+                handler.postDelayed(this, 2000);
+            }
+        };
+        handler.postDelayed(previewStallCheck, 4000);
     }
 
     private void buildEpgRows(Item item) {
@@ -778,7 +813,7 @@ public class BeeCatalogActivity extends Activity {
                 if (previewVlcPlaying && previewVlc != null) {
                     if (previewStallSince == 0) {
                         previewStallSince = System.currentTimeMillis();
-                    } else if (System.currentTimeMillis() - previewStallSince > 15000) {
+                    } else if (System.currentTimeMillis() - previewStallSince > 7000) {
                         // Frame congelado: reconecta a previa sozinho.
                         previewStallSince = 0;
                         previewLastTime = -1;
@@ -786,16 +821,16 @@ public class BeeCatalogActivity extends Activity {
                         return;
                     }
                 }
-                handler.postDelayed(this, 3000);
+                handler.postDelayed(this, 2000);
             }
         };
-        handler.postDelayed(previewStallCheck, 6000);
+        handler.postDelayed(previewStallCheck, 4000);
         try {
             if (previewLibVlc == null) {
                 ArrayList<String> options = new ArrayList<>();
                 options.add("--http-reconnect");
-                options.add("--network-caching=1200");
-                options.add("--live-caching=1200");
+                options.add("--network-caching=2500");
+                options.add("--live-caching=2500");
                 options.add("--drop-late-frames");
                 options.add("--skip-frames");
                 options.add("--deinterlace=-1");
@@ -852,8 +887,8 @@ public class BeeCatalogActivity extends Activity {
             });
             Media media = new Media(previewLibVlc, android.net.Uri.parse(url));
             media.setHWDecoderEnabled(true, false);
-            media.addOption(":network-caching=1200");
-            media.addOption(":live-caching=1200");
+            media.addOption(":network-caching=2500");
+            media.addOption(":live-caching=2500");
             media.addOption(":http-reconnect");
             media.addOption(":aspect-ratio=16:9");
             media.addOption(":video-filter=adjust:sharpen");
