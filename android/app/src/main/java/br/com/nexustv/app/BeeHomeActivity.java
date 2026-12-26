@@ -156,8 +156,9 @@ public class BeeHomeActivity extends Activity {
 
     private GradientDrawable accentGradient(float radius) {
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, BeeTheme.isLight(this) ? new int[]{0xFF111116, 0xFF33333B} : new int[]{BeeTheme.blend(accent, 0.10), BeeTheme.blend(accent, 0.46)});
+            GradientDrawable.Orientation.TL_BR, BeeTheme.isLight(this) ? new int[]{0xFFFFFFFF, 0xFFF0F0F4} : new int[]{BeeTheme.blend(accent, 0.10), BeeTheme.blend(accent, 0.46)});
         d.setCornerRadius(dp(radius));
+        if (BeeTheme.isLight(this)) d.setStroke(dp(3), 0xFF111116);
         return d;
     }
 
@@ -204,7 +205,7 @@ public class BeeHomeActivity extends Activity {
                 outline.setOval(0, 0, v.getWidth(), v.getHeight());
             }
         });
-        logo.setElevation(dp(14));
+        logo.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(14));
         try (InputStream in = getAssets().open("public/logo.png")) {
             logo.setImageBitmap(BitmapFactory.decodeStream(in));
         } catch (Exception ignored) {}
@@ -379,7 +380,7 @@ public class BeeHomeActivity extends Activity {
         int size = Math.min(dp(198),
             Math.round(getResources().getDisplayMetrics().widthPixels / 5.1f));
         box.setBackground(new CircleDrawable(false));
-        box.setElevation(dp(10));
+        box.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(10));
         TextView iconView = text(icon, accent, 27, true);
         iconView.setGravity(Gravity.CENTER);
         GradientDrawable disc = new GradientDrawable();
@@ -410,7 +411,7 @@ public class BeeHomeActivity extends Activity {
         box.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
                 box.setBackground(new CircleDrawable(true));
-                box.setElevation(dp(22));
+                box.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(22));
                 box.setScaleX(1.06f);
                 box.setScaleY(1.06f);
                 GradientDrawable discF = new GradientDrawable();
@@ -427,7 +428,7 @@ public class BeeHomeActivity extends Activity {
                 countView.setTextColor(BeeTheme.text(this));
             } else {
                 box.setBackground(new CircleDrawable(false));
-                box.setElevation(dp(10));
+                box.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(10));
                 box.setScaleX(1f);
                 box.setScaleY(1f);
                 iconView.setBackground(disc);
@@ -514,13 +515,13 @@ public class BeeHomeActivity extends Activity {
         button.setPadding(dp(20), dp(12), dp(20), dp(12));
         button.setBackground(BeeTheme.surfaceGradient(this, 99,
             getResources().getDisplayMetrics().density));
-        button.setElevation(dp(6));
+        button.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(6));
         button.setOnFocusChangeListener((v, hasFocus) -> {
             button.setBackground(hasFocus ? accentGradient(99)
                 : BeeTheme.surfaceGradient(this, 99,
                     getResources().getDisplayMetrics().density));
-            button.setElevation(hasFocus ? dp(14) : dp(6));
-            button.setTextColor(hasFocus ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+            button.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : hasFocus ? dp(14) : dp(6));
+            button.setTextColor(hasFocus ? Color.BLACK : BeeTheme.text(this));
         });
         button.setOnClickListener(click);
         return button;
@@ -555,7 +556,7 @@ public class BeeHomeActivity extends Activity {
         button.setPadding(dp(22), dp(13), dp(22), dp(13));
         button.setBackground(primary ? accentGradient(12)
             : rounded(BeeTheme.surface(this), 12, BeeTheme.border(this), 1));
-        button.setTextColor(primary ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+        button.setTextColor(primary ? Color.BLACK : BeeTheme.text(this));
         button.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
                 GradientDrawable d = primary ? accentGradient(12)
@@ -882,7 +883,7 @@ public class BeeHomeActivity extends Activity {
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(dp(16), 0, 0, 0);
             TextView name = text(theme[1] + (selected ? "  ✓" : ""),
-                selected ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this), 17, true);
+                selected ? Color.BLACK : BeeTheme.text(this), 17, true);
             texts.addView(name);
             texts.addView(text(theme[4],
                 selected ? Color.parseColor("#333333")

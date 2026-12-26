@@ -89,7 +89,7 @@ public class BeeGuideActivity extends Activity {
 
     private GradientDrawable accentGradient(float radius) {
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, new int[]{accent, BeeTheme.blend(accent, 0.28)});
+            GradientDrawable.Orientation.TL_BR, BeeTheme.isLight(this) ? new int[]{0xFFFFFFFF, 0xFFF0F0F4} : new int[]{accent, BeeTheme.blend(accent, 0.28)});
         d.setCornerRadius(dp(radius));
         return d;
     }

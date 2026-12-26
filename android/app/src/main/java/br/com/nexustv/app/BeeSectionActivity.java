@@ -92,7 +92,7 @@ public class BeeSectionActivity extends Activity {
 
     private GradientDrawable accentGradient(float radius) {
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, new int[]{BeeTheme.blend(accent, 0.10), BeeTheme.blend(accent, 0.46)});
+            GradientDrawable.Orientation.TL_BR, BeeTheme.isLight(this) ? new int[]{0xFFFFFFFF, 0xFFF0F0F4} : new int[]{BeeTheme.blend(accent, 0.10), BeeTheme.blend(accent, 0.46)});
         d.setCornerRadius(dp(radius));
         return d;
     }
@@ -247,7 +247,7 @@ public class BeeSectionActivity extends Activity {
         panel.setPadding(dp(44), dp(34), dp(44), dp(34));
         panel.setBackground(BeeTheme.surfaceGradient(this, 20,
             getResources().getDisplayMetrics().density));
-        panel.setElevation(dp(12));
+        panel.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(12));
 
         TextView steps = text("1. No celular ou PC, no mesmo Wi-Fi da TV, abre o endereço abaixo.\n"
             + "2. Digita o PIN, escolhe o APK novo e envia.\n"
@@ -334,7 +334,7 @@ public class BeeSectionActivity extends Activity {
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
         box.setBackground(BeeTheme.surfaceGradient(this, 16,
             getResources().getDisplayMetrics().density));
-        box.setElevation(dp(6));
+        box.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(6));
         TextView iconView = text(icon, accent, 24, true);
         iconView.setGravity(Gravity.CENTER);
         GradientDrawable disc = new GradientDrawable(
@@ -343,7 +343,7 @@ public class BeeSectionActivity extends Activity {
         disc.setShape(GradientDrawable.OVAL);
         disc.setStroke(dp(1), BeeTheme.border(this));
         iconView.setBackground(disc);
-        iconView.setElevation(dp(4));
+        iconView.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(4));
         LinearLayout.LayoutParams discLp = new LinearLayout.LayoutParams(dp(54), dp(54));
         discLp.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(iconView, discLp);
@@ -363,7 +363,7 @@ public class BeeSectionActivity extends Activity {
             box.setBackground(hasFocus ? focusedBg
                 : BeeTheme.surfaceGradient(this, 16,
                     getResources().getDisplayMetrics().density));
-            box.setElevation(hasFocus ? dp(14) : dp(6));
+            box.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : hasFocus ? dp(14) : dp(6));
             box.setScaleX(hasFocus ? 1.02f : 1f);
             box.setScaleY(hasFocus ? 1.02f : 1f);
             iconView.setTextColor(hasFocus ? Color.BLACK : accent);
@@ -376,7 +376,7 @@ public class BeeSectionActivity extends Activity {
             discNow.setStroke(dp(1), hasFocus ? Color.argb(120, 255, 255, 255)
                 : BeeTheme.border(this));
             iconView.setBackground(discNow);
-            labelView.setTextColor(hasFocus ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+            labelView.setTextColor(hasFocus ? Color.BLACK : BeeTheme.text(this));
             valueView.setTextColor(hasFocus ? Color.parseColor("#333333")
                 : BeeTheme.muted(this));
         });
@@ -431,7 +431,7 @@ public class BeeSectionActivity extends Activity {
                     : rounded(Color.parseColor("#262626"), 12, accent, 2);
                 if (primary) d.setStroke(dp(2), Color.WHITE);
                 button.setBackground(d);
-                button.setTextColor(primary ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+                button.setTextColor(primary ? Color.BLACK : BeeTheme.text(this));
             } else {
                 GradientDrawable idle = new GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
@@ -485,7 +485,7 @@ public class BeeSectionActivity extends Activity {
         panel.setPadding(dp(28), dp(22), dp(28), dp(16));
         panel.setBackground(BeeTheme.surfaceGradient(this, 20,
             getResources().getDisplayMetrics().density));
-        panel.setElevation(dp(12));
+        panel.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(12));
         outer.addView(panel, new LinearLayout.LayoutParams(
             dp(widthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
         outer.setTag(panel);
@@ -688,7 +688,7 @@ public class BeeSectionActivity extends Activity {
         try (java.io.InputStream in = getAssets().open("public/logo.png")) {
             logo.setImageBitmap(BitmapFactory.decodeStream(in));
         } catch (Exception ignored) {}
-        logo.setElevation(dp(4));
+        logo.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(4));
         LinearLayout.LayoutParams logoLp =
             new LinearLayout.LayoutParams(dp(128), dp(128));
         logoLp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -1010,7 +1010,7 @@ public class BeeSectionActivity extends Activity {
             chip.setBackground(selected ? accentGradient(99)
                 : rounded(BeeTheme.surface(this), 99,
                     BeeTheme.border(this), 1));
-            chip.setTextColor(selected ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+            chip.setTextColor(selected ? Color.BLACK : BeeTheme.text(this));
             chip.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus && !selected) {
                     chip.setBackground(rounded(Color.parseColor("#262626"), 99, accent, 2));
@@ -1111,7 +1111,7 @@ public class BeeSectionActivity extends Activity {
                 tile.setScaleX(hasFocus ? 1.02f : 1f);
                 tile.setScaleY(hasFocus ? 1.02f : 1f);
                 dot.setTextColor(hasFocus ? Color.BLACK : ownAccent);
-                tileLabel.setTextColor(hasFocus ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
+                tileLabel.setTextColor(hasFocus ? Color.BLACK : BeeTheme.text(this));
                 tileValue.setTextColor(hasFocus
                     ? (BeeTheme.isLight(this) ? Color.parseColor("#D9D9D9")
                         : Color.parseColor("#333333"))

@@ -226,18 +226,18 @@ public class BeeProfileActivity extends Activity {
         button.setPadding(dp(22), dp(11), dp(22), dp(11));
         button.setBackground(BeeTheme.surfaceGradient(this, 99,
             getResources().getDisplayMetrics().density));
-        button.setElevation(dp(6));
+        button.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(6));
         button.setOnFocusChangeListener((v, hasFocus) -> {
             GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                BeeTheme.isLight(this) ? new int[]{0xFF111116, 0xFF33333B}
+                BeeTheme.isLight(this) ? new int[]{0xFFFFFFFF, 0xFFF0F0F4}
                     : new int[]{BeeTheme.blend(accent, 0.10),
                         BeeTheme.blend(accent, 0.46)});
             d.setCornerRadius(dp(99));
             button.setBackground(hasFocus ? d
                 : BeeTheme.surfaceGradient(this, 99,
                     getResources().getDisplayMetrics().density));
-            button.setTextColor(hasFocus ? (BeeTheme.isLight(this) ? Color.WHITE : Color.BLACK) : BeeTheme.text(this));
-            button.setElevation(hasFocus ? dp(14) : dp(6));
+            button.setTextColor(hasFocus ? Color.BLACK : BeeTheme.text(this));
+            button.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : hasFocus ? dp(14) : dp(6));
         });
         button.setOnClickListener(click);
         return button;
@@ -258,7 +258,7 @@ public class BeeProfileActivity extends Activity {
             BeeNativeStore.profileAvatarIndex(this, name));
         disc.setStyle("crianca".equals(BeeNativeStore.profileType(this, name))
             ? BeeAvatarView.STYLE_KIDS : BeeAvatarView.STYLE_ADULT);
-        disc.setElevation(dp(12));
+        disc.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(12));
         card.addView(disc, new LinearLayout.LayoutParams(dp(150), dp(150)));
 
         TextView nameView = text(name, BeeTheme.text(this), 19, true);
@@ -281,7 +281,7 @@ public class BeeProfileActivity extends Activity {
             card.setScaleX(hasFocus ? 1.09f : 1f);
             card.setScaleY(hasFocus ? 1.09f : 1f);
             disc.setRing(hasFocus, BeeTheme.isLight(this) ? accent : Color.WHITE);
-            disc.setElevation(hasFocus ? dp(22) : dp(12));
+            disc.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : hasFocus ? dp(22) : dp(12));
             nameView.setTextColor(hasFocus ? accent : BeeTheme.text(this));
         });
         card.setOnClickListener(v -> choose(name));
@@ -455,7 +455,7 @@ public class BeeProfileActivity extends Activity {
         panel.setPadding(dp(34), dp(14), dp(34), dp(12));
         panel.setBackground(BeeTheme.surfaceGradient(this, 20,
             getResources().getDisplayMetrics().density));
-        panel.setElevation(dp(16));
+        panel.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(16));
         overlay.addView(panel, new FrameLayout.LayoutParams(
             dp(800), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         root.addView(overlay, new FrameLayout.LayoutParams(
@@ -703,7 +703,7 @@ public class BeeProfileActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        preview.setElevation(dp(14));
+        preview.setElevation(BeeTheme.isLight(this) || BeeTheme.isBlack(this) ? 0 : dp(14));
         header.addView(preview, new LinearLayout.LayoutParams(dp(64), dp(64)));
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
