@@ -300,11 +300,11 @@ public class BeeHomeActivity extends Activity {
         overlayPanel.setOrientation(LinearLayout.VERTICAL);
         overlayPanel.setPadding(dp(30), dp(26), dp(30), dp(26));
         GradientDrawable panelBg = new GradientDrawable();
-        panelBg.setColor(Color.parseColor("#F2111111"));
+        panelBg.setColor(BeeTheme.isLight(this) ? 0xF2FFFFFF : 0xF2111111);
         panelBg.setCornerRadius(dp(18));
         panelBg.setStroke(dp(1), accent);
         overlayPanel.setBackground(panelBg);
-        overlayTitle = text("", accent, 24, true);
+        overlayTitle = text("", BeeTheme.isLight(this) ? BeeTheme.text(this) : accent, 24, true);
         overlayPanel.addView(overlayTitle);
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);

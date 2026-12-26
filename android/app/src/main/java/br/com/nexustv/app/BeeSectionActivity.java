@@ -1207,19 +1207,19 @@ public class BeeSectionActivity extends Activity {
 
         addTile(grid, tile("↻", "Atualizar conteúdo", "canais, filmes, séries e guia",
             v -> refreshContent()), 1, 0, 1, 1);
-        addTile(grid, tile("🗑", "Limpar cache", "baixa catálogo e guia de novo",
+        addTile(grid, tile("✕", "Limpar cache", "baixa catálogo e guia de novo",
             v -> {
                 BeeNativeStore.clearCache(this);
                 Toast.makeText(this,
                     "Cache limpo. Atualiza o conteúdo pra baixar de novo.",
                     Toast.LENGTH_LONG).show();
             }), 1, 1, 1, 1);
-        addTile(grid, tile("🗑", "Limpar histórico", "continuar assistindo zera",
+        addTile(grid, tile("✕", "Limpar histórico", "continuar assistindo zera",
             v -> {
                 BeeNativeStore.clearHistory(this);
                 Toast.makeText(this, "Histórico limpo.", Toast.LENGTH_SHORT).show();
             }), 1, 2, 1, 1);
-        addTile(grid, tile("🗑", "Limpar favoritos", "estrela sai de tudo",
+        addTile(grid, tile("✕", "Limpar favoritos", "estrela sai de tudo",
             v -> {
                 BeeNativeStore.clearFavorites(this);
                 Toast.makeText(this, "Favoritos limpos.", Toast.LENGTH_SHORT).show();
@@ -1248,7 +1248,7 @@ public class BeeSectionActivity extends Activity {
             }), 2, 1, 1, 1);
         addTile(grid, tile("⇪", "Atualizar pelo Wi-Fi", "envia o APK novo do celular",
             v -> openMode("wifi", null)), 2, 2, 1, 1);
-        addTile(grid, tile("🐝", "BUMBLEE BEE TV", appVersionLabel(),
+        addTile(grid, tile("B", "BUMBLEE BEE TV", appVersionLabel(),
             v -> Toast.makeText(this,
                 "Qualidade, imagem, som e legendas ficam dentro do player.",
                 Toast.LENGTH_LONG).show()), 2, 3, 1, 1);
