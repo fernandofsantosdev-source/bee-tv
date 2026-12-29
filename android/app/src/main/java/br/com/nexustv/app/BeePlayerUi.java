@@ -73,6 +73,7 @@ public class BeePlayerUi {
     private View seekFwdButton;
     private long durationMs = 0;
     private TextView seekHint;
+    private TextView bufferingView;
     private static final int SEEK_BAR_ID = 9101;
     private static final int PLAY_BUTTON_ID = 9102;
 
@@ -195,6 +196,25 @@ public class BeePlayerUi {
         bottomPanel.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.BOTTOM_TOP,
             new int[]{0xF2000000, 0x00000000}));
+
+        bufferingView = new TextView(context);
+        bufferingView.setText("Carregando…");
+        bufferingView.setTextColor(Color.WHITE);
+        bufferingView.setTextSize(16);
+        bufferingView.setTypeface(Typeface.DEFAULT_BOLD);
+        bufferingView.setGravity(Gravity.CENTER);
+        bufferingView.setPadding(dp(22), dp(10), dp(22), dp(10));
+        GradientDrawable bufBg = new GradientDrawable();
+        bufBg.setColor(0xCC161616);
+        bufBg.setCornerRadius(dp(99));
+        bufBg.setStroke(dp(1), accent);
+        bufferingView.setBackground(bufBg);
+        bufferingView.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bufParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT);
+        bufParams.gravity = Gravity.CENTER;
+        root.addView(bufferingView, bufParams);
 
         seekHint = new TextView(context);
         seekHint.setText("← →  passar o vídeo    •    OK confirma    •    ↓ volta pros botões");
@@ -441,10 +461,20 @@ public class BeePlayerUi {
         }).start();
     }
 
+    /** Buffering visivel em vez de tela preta muda. */
+    public void setBuffering(boolean buffering) {
+        if (bufferingView != null) {
+            bufferingView.setVisibility(buffering ? View.VISIBLE : View.GONE);
+            if (buffering) bufferingView.bringToFront();
+        }
+        if (buffering) centerWrap.setVisibility(View.GONE);
+    }
+
     public void setPlaying(boolean isPlaying) {
         playing = isPlaying;
         playButton.setText(isPlaying ? "❚❚" : "▶");
         centerWrap.setVisibility(isPlaying ? View.GONE : View.VISIBLE);
+        if (isPlaying) setBuffering(false);
         if (isPlaying) {
             poke();
         } else {

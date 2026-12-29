@@ -1803,6 +1803,10 @@ public class BeeCatalogActivity extends Activity {
                         0xFFA8A8A8, 15, false));
                     return;
                 }
+                // Ordem canonica temporada/episodio, venha como vier do painel.
+                eps.sort((a, b) -> a.season != b.season
+                    ? Integer.compare(a.season, b.season)
+                    : Integer.compare(a.num, b.num));
                 java.util.TreeSet<Integer> seasons = new java.util.TreeSet<>();
                 for (Episode ep : eps) seasons.add(ep.season);
                 List<Button> chips = new ArrayList<>();
@@ -1869,18 +1873,47 @@ public class BeeCatalogActivity extends Activity {
                     chips.add(chip);
                     seasonRow.addView(chip);
                 }
-                // próximo episódio não assistido (ou o último começado)
-                Episode nextEp = null;
+                // Continuar = a partir do ULTIMO episodio mexido (ts),
+                // nao do primeiro buraco antigo: quem ja esta na T2 nao
+                // pode reabrir na T1 por um episodio velho nao assistido.
+                Episode lastEp = null;
+                long lastTs = -1;
                 for (Episode ep : eps) {
-                    if (!BeeNativeStore.isEpisodeWatched(watched(), epKey(item.id, ep))) {
-                        nextEp = ep; break;
+                    JSONObject wo = watched().optJSONObject(epKey(item.id, ep));
+                    if (wo == null) continue;
+                    long ts = wo.optLong("ts", 0);
+                    if (ts > lastTs && (wo.optDouble("pos", 0) > 30
+                            || BeeNativeStore.isEpisodeWatched(watched(), epKey(item.id, ep)))) {
+                        lastTs = ts;
+                        lastEp = ep;
+                    }
+                }
+                Episode nextEp = null;
+                if (lastEp != null
+                        && !BeeNativeStore.isEpisodeWatched(watched(), epKey(item.id, lastEp))) {
+                    nextEp = lastEp; // comecado e nao terminado: continua ele
+                } else if (lastEp != null) {
+                    boolean after = false;
+                    for (Episode ep : eps) {
+                        if (ep == lastEp) { after = true; continue; }
+                        if (after && !BeeNativeStore.isEpisodeWatched(
+                                watched(), epKey(item.id, ep))) { nextEp = ep; break; }
+                    }
+                }
+                if (nextEp == null && lastEp == null) {
+                    for (Episode ep : eps) {
+                        if (!BeeNativeStore.isEpisodeWatched(watched(), epKey(item.id, ep))) {
+                            nextEp = ep; break;
+                        }
                     }
                 }
                 final Episode nextFinal = nextEp;
+                final boolean hasHistory = lastEp != null;
                 Button playBtn = detailOverlay.findViewById(9104);
                 if (playBtn != null && nextFinal != null) {
                     JSONObject nwo = watched().optJSONObject(epKey(item.id, nextFinal));
-                    boolean started = nwo != null && nwo.optDouble("pos", 0) > 30;
+                    boolean started = hasHistory
+                        || (nwo != null && nwo.optDouble("pos", 0) > 30);
                     playBtn.setText((started ? "▶   CONTINUAR T" : "▶   ASSISTIR T")
                         + nextFinal.season + " E" + nextFinal.num);
                     playBtn.setOnClickListener(v -> playEpisode(item, nextFinal, eps));
@@ -1905,10 +1938,25 @@ public class BeeCatalogActivity extends Activity {
                 for (Episode ep : eps) if (ep.season == firstSeason) filtered.add(ep);
                 epAdapter.setEpisodes(filtered);
                 epAdapter.allEpisodes = eps;
+                int focusIdx = 0;
+                if (nextFinal != null) {
+                    for (int i = 0; i < filtered.size(); i++) {
+                        if (filtered.get(i) == nextFinal) { focusIdx = i; break; }
+                    }
+                }
+                final int focusPos = focusIdx;
                 episodes.post(() -> {
-                    RecyclerView.ViewHolder vh =
-                        episodes.findViewHolderForAdapterPosition(0);
-                    if (vh != null) vh.itemView.requestFocus();
+                    episodes.scrollToPosition(focusPos);
+                    episodes.postDelayed(() -> {
+                        RecyclerView.ViewHolder vh =
+                            episodes.findViewHolderForAdapterPosition(focusPos);
+                        if (vh != null) vh.itemView.requestFocus();
+                        else {
+                            RecyclerView.ViewHolder vh0 =
+                                episodes.findViewHolderForAdapterPosition(0);
+                            if (vh0 != null) vh0.itemView.requestFocus();
+                        }
+                    }, 120);
                 });
             });
         } else {

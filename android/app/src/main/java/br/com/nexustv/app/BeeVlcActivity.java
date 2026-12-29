@@ -73,6 +73,50 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
     private long lastSeenTime = -1;
     private long stallSince = 0;
     private int reconnects = 0;
+    // Seek agrupado: avancar rapido nao dispara um setTime por clique
+    // (isso quebrava o decoder HW da box e deixava a tela preta).
+    private long pendingSeekTarget = -1;
+    private long seekWatchTarget = -1;
+    private long seekAppliedAt = 0;
+    private long seekWatchLastTime = -1;
+    private int seekWatchMovingTicks = 0;
+    private int seekRecoveries = 0;
+    private boolean forceSoftwareDecoder = false;
+    private final Runnable applyPendingSeek = () -> {
+        if (mediaPlayer == null || pendingSeekTarget < 0 || finished) return;
+        long target = pendingSeekTarget;
+        pendingSeekTarget = -1;
+        boolean wasPlaying = mediaPlayer.isPlaying();
+        // Pausa, pula e volta: o decoder HW da Amlogic perde o relogio
+        // de referencia se receber seeks em sequencia tocando.
+        if (ui != null) ui.setBuffering(true);
+        if (wasPlaying) mediaPlayer.pause();
+        mediaPlayer.setTime(target);
+        seekWatchTarget = target;
+        seekAppliedAt = System.currentTimeMillis();
+        seekWatchLastTime = -1;
+        seekWatchMovingTicks = 0;
+        android.util.Log.i("BEE_SEEK", "apply target=" + target
+            + " wasPlaying=" + wasPlaying + " sw=" + forceSoftwareDecoder);
+        if (wasPlaying) handler.postDelayed(() -> {
+            if (mediaPlayer != null && !finished) mediaPlayer.play();
+        }, 350);
+    };
+
+    private void requestSeek(long targetMs) {
+        if (mediaPlayer == null || isLive || finished) return;
+        long length = mediaPlayer.getLength();
+        long target = Math.max(0, targetMs);
+        if (length > 3000) target = Math.min(target, length - 2000);
+        pendingSeekTarget = target;
+        seekRecoveries = 0;
+        if (ui != null) {
+            ui.setProgress(target, Math.max(0, length));
+            ui.poke();
+        }
+        handler.removeCallbacks(applyPendingSeek);
+        handler.postDelayed(applyPendingSeek, 800);
+    }
 
     private String[] queueUrls;
     private String[] queueKeys;
@@ -103,7 +147,36 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
             if (ui != null && mediaPlayer != null) {
                 long time = Math.max(0, mediaPlayer.getTime());
                 long length = Math.max(0, mediaPlayer.getLength());
-                ui.setProgress(time, length);
+                ui.setProgress(pendingSeekTarget >= 0 ? pendingSeekTarget : time, length);
+                // Vigia pos-seek: se em 7s o tempo nao chegou no alvo e
+                // andando, a imagem morreu (tela preta). Recupera
+                // reiniciando o fluxo ja no ponto (:start-time, sem
+                // seek); na segunda vez, decoder por software.
+                if (seekWatchTarget >= 0 && !isLive) {
+                    if (time >= seekWatchTarget - 3000
+                            && seekWatchLastTime >= 0 && time > seekWatchLastTime) {
+                        seekWatchMovingTicks++;
+                    } else {
+                        seekWatchMovingTicks = 0;
+                    }
+                    seekWatchLastTime = time;
+                    if (seekWatchMovingTicks >= 2) {
+                        android.util.Log.i("BEE_SEEK", "ok time=" + time);
+                        seekWatchTarget = -1;
+                    } else if (System.currentTimeMillis() - seekAppliedAt > 7000
+                            && pendingSeekTarget < 0) {
+                        long target = seekWatchTarget;
+                        seekWatchTarget = -1;
+                        seekRecoveries++;
+                        if (seekRecoveries >= 2) forceSoftwareDecoder = true;
+                        android.util.Log.w("BEE_SEEK", "recover target=" + target
+                            + " time=" + time + " try=" + seekRecoveries
+                            + " sw=" + forceSoftwareDecoder);
+                        Toast.makeText(BeeVlcActivity.this,
+                            "Recuperando a imagem…", Toast.LENGTH_SHORT).show();
+                        playUrl(currentUrl, target);
+                    }
+                }
                 // Vigia de travamento: tocando mas o tempo nao anda
                 // por 8s = fluxo congelou; reconecta sozinho.
                 if (everPlaying && mediaPlayer.isPlaying()) {
@@ -115,7 +188,8 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
                     } else {
                         if (stallSince == 0) {
                             stallSince = System.currentTimeMillis();
-                        } else if (System.currentTimeMillis() - stallSince > 5000
+                        } else if (seekWatchTarget < 0 && pendingSeekTarget < 0
+                                && System.currentTimeMillis() - stallSince > 5000
                                 && reconnects < 12) {
                             reconnects++;
                             stallSince = 0;
@@ -167,7 +241,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
             @Override public void onAction(String action) { handleUiAction(action); }
             @Override public void onSeekFraction(float fraction) {
                 if (mediaPlayer != null && mediaPlayer.getLength() > 0) {
-                    mediaPlayer.setTime((long) (mediaPlayer.getLength() * fraction));
+                    requestSeek((long) (mediaPlayer.getLength() * fraction));
                 }
             }
         }, false, queueUrls != null && queueUrls.length > 1, accent, accent2);
@@ -211,6 +285,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
             switch (event.type) {
                 case MediaPlayer.Event.Playing:
                     everPlaying = true;
+                    if (ui != null) ui.setBuffering(false);
                     handler.removeCallbacks(watchdog);
                     if (ui != null) ui.setPlaying(true);
                     break;
@@ -226,6 +301,11 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
                     boolean autoplay = getSharedPreferences("bee-native", MODE_PRIVATE)
                         .getBoolean("autoplayNext", true);
                     if (!autoplay || !advanceQueue(1)) finishWithResult(true, null);
+                    break;
+                case MediaPlayer.Event.Buffering:
+                    android.util.Log.i("BEE_SEEK", "buffering "
+                        + event.getBuffering() + "%");
+                    if (ui != null) ui.setBuffering(event.getBuffering() < 100);
                     break;
                 case MediaPlayer.Event.EncounteredError:
                     finishWithResult(false, "O motor VLC nao conseguiu reproduzir este video.");
@@ -247,6 +327,8 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
 
     private void playUrl(String url, long startMs) {
         currentUrl = url;
+        pendingSeekTarget = -1;
+        handler.removeCallbacks(applyPendingSeek);
         everPlaying = false;
         lastSeenTime = -1;
         stallSince = 0;
@@ -260,7 +342,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         vout.setWindowSize(getResources().getDisplayMetrics().widthPixels,
             getResources().getDisplayMetrics().heightPixels);
         Media media = new Media(libVLC, Uri.parse(url));
-        media.setHWDecoderEnabled(true, isLive);
+        media.setHWDecoderEnabled(!forceSoftwareDecoder, isLive && !forceSoftwareDecoder);
         media.addOption(":network-caching=" + 6000);
         media.addOption(":live-caching=" + 6000);
         media.addOption(":http-reconnect");
@@ -278,14 +360,14 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
                 + String.format(java.util.Locale.ROOT, "%.3f",
                     0.02f + imageValues[3] / 100f * 0.10f));
         }
+        if (startMs > 0 && !isLive) {
+            // Comeca ja no ponto, sem seek depois de abrir: seek em
+            // fluxo recem-aberto era outro caminho pra tela preta.
+            media.addOption(":start-time=" + (startMs / 1000));
+        }
         mediaPlayer.setMedia(media);
         media.release();
         mediaPlayer.play();
-        if (startMs > 0) {
-            handler.postDelayed(() -> {
-                if (mediaPlayer != null) mediaPlayer.setTime(startMs);
-            }, 800);
-        }
         if (ui != null) ui.setTitle(currentTitle);
     }
 
@@ -371,9 +453,11 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
 
     private void seekBy(long deltaMs) {
         if (mediaPlayer == null || isLive) return;
-        long target = Math.max(0, mediaPlayer.getTime() + deltaMs);
-        mediaPlayer.setTime(target);
-        if (ui != null) ui.poke();
+        // Acumula a partir do alvo pendente, nao do tempo atual
+        // (que fica velho enquanto o seek anterior nao aplica).
+        long base = pendingSeekTarget >= 0
+            ? pendingSeekTarget : mediaPlayer.getTime();
+        requestSeek(base + deltaMs);
     }
 
     private void pickAudioTrackDialog() {
@@ -544,6 +628,7 @@ public class BeeVlcActivity extends Activity implements BeePlayerPanels.Host {
         finished = true;
         handler.removeCallbacks(watchdog);
         handler.removeCallbacks(progressTick);
+        handler.removeCallbacks(applyPendingSeek);
         if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
         reportEpisode(ended);
         long positionMs = mediaPlayer != null ? Math.max(0, mediaPlayer.getTime()) : 0;

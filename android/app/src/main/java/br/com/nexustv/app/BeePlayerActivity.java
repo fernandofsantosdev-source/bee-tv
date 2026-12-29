@@ -118,6 +118,33 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
     };
     private final String[] resizeNames = {"Original", "Preencher tela", "Esticar"};
 
+    // Seek agrupado igual ao VLC: avancar rapido vira um seek so.
+    private long pendingSeekTarget = -1;
+    private final Runnable applyPendingSeek = () -> {
+        if (player == null || pendingSeekTarget < 0 || finished) return;
+        long target = pendingSeekTarget;
+        pendingSeekTarget = -1;
+        android.util.Log.i("BEE_SEEK", "exo apply target=" + target);
+        player.seekTo(target);
+    };
+    private void requestSeek(long targetMs) {
+        if (player == null || isLive || finished) return;
+        long duration = player.getDuration() == C.TIME_UNSET
+            ? 0 : player.getDuration();
+        long target = Math.max(0, targetMs);
+        if (duration > 3000) target = Math.min(target, duration - 2000);
+        pendingSeekTarget = target;
+        if (ui != null) { ui.setProgress(target, duration); ui.poke(); }
+        handler.removeCallbacks(applyPendingSeek);
+        handler.postDelayed(applyPendingSeek, 800);
+    }
+    private void seekBy(long deltaMs) {
+        if (player == null || isLive) return;
+        long base = pendingSeekTarget >= 0
+            ? pendingSeekTarget : player.getCurrentPosition();
+        requestSeek(base + deltaMs);
+    }
+
     private final Runnable watchdog = () -> {
         if (!everReady && !finished) finishWithError("Tempo esgotado ao abrir o video.");
     };
@@ -126,7 +153,8 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
             if (ui != null && player != null) {
                 long duration = player.getDuration() == C.TIME_UNSET
                     ? 0 : Math.max(0, player.getDuration());
-                ui.setProgress(Math.max(0, player.getCurrentPosition()), duration);
+                ui.setProgress(pendingSeekTarget >= 0 ? pendingSeekTarget
+                    : Math.max(0, player.getCurrentPosition()), duration);
             }
             handler.postDelayed(this, 500);
         }
@@ -197,7 +225,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
             @Override public void onAction(String action) { handleUiAction(action); }
             @Override public void onSeekFraction(float fraction) {
                 if (player != null && player.getDuration() != C.TIME_UNSET) {
-                    player.seekTo((long) (player.getDuration() * fraction));
+                    requestSeek((long) (player.getDuration() * fraction));
                 }
             }
         }, true, queueUrls != null && queueUrls.length > 1, accent, accent2);
@@ -214,6 +242,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
 
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int state) {
+                if (ui != null) ui.setBuffering(state == Player.STATE_BUFFERING);
                 if (state == Player.STATE_READY) {
                     everReady = true;
                     handler.removeCallbacks(watchdog);
@@ -347,12 +376,8 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
             case "playpause":
                 if (player != null) player.setPlayWhenReady(!player.isPlaying());
                 break;
-            case "back10":
-                if (player != null) player.seekTo(Math.max(0, player.getCurrentPosition() - 10000));
-                break;
-            case "fwd10":
-                if (player != null) player.seekTo(player.getCurrentPosition() + 10000);
-                break;
+            case "back10": seekBy(-10000); break;
+            case "fwd10": seekBy(10000); break;
             case "prev": advanceQueue(-1); break;
             case "next": advanceQueue(1); break;
             case "audio": pickTrack(C.TRACK_TYPE_AUDIO); break;
@@ -805,12 +830,12 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         }
         if (ui != null && !ui.isVisible()) {
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                if (player != null) player.seekTo(Math.max(0, player.getCurrentPosition() - 10000));
+                seekBy(-10000);
                 ui.poke();
                 return true;
             }
             if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                if (player != null) player.seekTo(player.getCurrentPosition() + 10000);
+                seekBy(10000);
                 ui.poke();
                 return true;
             }
@@ -859,13 +884,12 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
             }
             if (ui != null && !ui.isVisible()) {
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (player != null) player.seekTo(
-                        Math.max(0, player.getCurrentPosition() - 10000));
+                    seekBy(-10000);
                     ui.show();
                     return true;
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    if (player != null) player.seekTo(player.getCurrentPosition() + 10000);
+                    seekBy(10000);
                     ui.show();
                     return true;
                 }
@@ -893,6 +917,7 @@ public class BeePlayerActivity extends Activity implements BeePlayerPanels.Host 
         finished = true;
         handler.removeCallbacks(watchdog);
         handler.removeCallbacks(progressTick);
+        handler.removeCallbacks(applyPendingSeek);
         if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
         reportEpisode(ended);
         long positionMs = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
