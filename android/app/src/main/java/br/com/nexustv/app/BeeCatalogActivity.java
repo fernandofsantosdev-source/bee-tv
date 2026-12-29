@@ -1806,6 +1806,7 @@ public class BeeCatalogActivity extends Activity {
                 java.util.TreeSet<Integer> seasons = new java.util.TreeSet<>();
                 for (Episode ep : eps) seasons.add(ep.season);
                 List<Button> chips = new ArrayList<>();
+                final int[] selectedSeasonBox = {seasons.first()};
                 for (int season : seasons) {
                     Button chip = new Button(this);
                     int count = 0;
@@ -1815,6 +1816,12 @@ public class BeeCatalogActivity extends Activity {
                     chip.setTypeface(Typeface.DEFAULT_BOLD);
                     chip.setAllCaps(false);
                     chip.setFocusable(true);
+                    chip.setId(9200 + chips.size());
+                    chip.setNextFocusDownId(9104);
+                    if (!chips.isEmpty()) {
+                        chip.setNextFocusLeftId(9200 + chips.size() - 1);
+                        chips.get(chips.size() - 1).setNextFocusRightId(chip.getId());
+                    }
                     chip.setPadding(dp(18), dp(9), dp(18), dp(9));
                     LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1822,11 +1829,29 @@ public class BeeCatalogActivity extends Activity {
                     chipLp.rightMargin = dp(10);
                     chip.setLayoutParams(chipLp);
                     Runnable selectSeason = () -> {
-                        for (Button c : chips) styleSeasonChip(c, c == chip);
+                        selectedSeasonBox[0] = season;
+                        for (Button c : chips) styleSeasonChip(c, c == chip, c.hasFocus());
                         List<Episode> filtered = new ArrayList<>();
                         for (Episode ep : eps) if (ep.season == season) filtered.add(ep);
                         epAdapter.setEpisodes(filtered);
                         epAdapter.allEpisodes = eps;
+                        // Botao principal acompanha a temporada escolhida:
+                        // primeiro nao assistido dela (ou o primeiro).
+                        Episode target = filtered.isEmpty() ? null : filtered.get(0);
+                        for (Episode ep : filtered) {
+                            if (!BeeNativeStore.isEpisodeWatched(
+                                    watched(), epKey(item.id, ep))) { target = ep; break; }
+                        }
+                        Button pb = detailOverlay.findViewById(9104);
+                        if (pb != null && target != null) {
+                            final Episode t = target;
+                            JSONObject wo = watched().optJSONObject(epKey(item.id, t));
+                            boolean started = wo != null && wo.optDouble("pos", 0) > 30;
+                            pb.setText((started ? "\u25B6   CONTINUAR T" : "\u25B6   ASSISTIR T")
+                                + t.season + " E" + t.num);
+                            pb.setOnClickListener(v -> playEpisode(item, t, eps));
+                            pb.setNextFocusUpId(chip.getId());
+                        }
                     };
                     chip.setOnClickListener(v -> {
                         selectSeason.run();
@@ -1839,6 +1864,7 @@ public class BeeCatalogActivity extends Activity {
                     // focar o chip já troca a temporada (controle remoto)
                     chip.setOnFocusChangeListener((v, hasFocus) -> {
                         if (hasFocus) selectSeason.run();
+                        else styleSeasonChip(chip, season == selectedSeasonBox[0], false);
                     });
                     chips.add(chip);
                     seasonRow.addView(chip);
@@ -1866,8 +1892,14 @@ public class BeeCatalogActivity extends Activity {
                 }
                 int firstSeason = nextFinal != null ? nextFinal.season : seasons.first();
                 int chipIdx = 0;
+                selectedSeasonBox[0] = firstSeason;
                 for (int season : seasons) {
-                    styleSeasonChip(chips.get(chipIdx++), season == firstSeason);
+                    Button c = chips.get(chipIdx++);
+                    styleSeasonChip(c, season == firstSeason, false);
+                    if (season == firstSeason) {
+                        Button pb = detailOverlay.findViewById(9104);
+                        if (pb != null) pb.setNextFocusUpId(c.getId());
+                    }
                 }
                 List<Episode> filtered = new ArrayList<>();
                 for (Episode ep : eps) if (ep.season == firstSeason) filtered.add(ep);
@@ -1934,10 +1966,21 @@ public class BeeCatalogActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void styleSeasonChip(Button chip, boolean selected) {
-        chip.setBackground(selected ? yellowGradient(8)
-            : rounded(Color.parseColor("#CC161616"), 8, LINE, 1));
-        chip.setTextColor(selected ? Color.BLACK : Color.WHITE);
+    private void styleSeasonChip(Button chip, boolean selected, boolean focused) {
+        // Foco tem que ser visivel: contorno branco grosso, diferente
+        // do amarelo de "temporada selecionada" (antes eram iguais e
+        // parecia que o foco nao subia pros chips).
+        if (selected) {
+            GradientDrawable d = yellowGradient(8);
+            if (focused) d.setStroke(dp(3), Color.WHITE);
+            chip.setBackground(d);
+            chip.setTextColor(Color.BLACK);
+        } else {
+            chip.setBackground(rounded(
+                Color.parseColor(focused ? "#E62A2A2A" : "#CC161616"), 8,
+                focused ? Color.WHITE : LINE, focused ? dp(3) : 1));
+            chip.setTextColor(Color.WHITE);
+        }
     }
 
     /** Preenche elenco/diretor/genero/sinopse/fundo com o que o painel manda. */
@@ -2480,6 +2523,7 @@ public class BeeCatalogActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(16), dp(12), dp(14), dp(12));
             row.setFocusable(true);
+            row.setMinimumHeight(dp(72));
             row.setNextFocusRightId(9203);
             row.setBackground(rounded(Color.TRANSPARENT, 8, Color.TRANSPARENT, 0));
             TextView label = new TextView(BeeCatalogActivity.this);
@@ -2800,6 +2844,13 @@ public class BeeCatalogActivity extends Activity {
         @Override public void onBindViewHolder(Holder holder, int position) {
             Item item = items.get(position);
             holder.itemView.setOnKeyListener((v, keyCode, event) -> {
+                if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP
+                        && event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                        && holder.getAdapterPosition() == 0) {
+                    View pb = detailOverlay != null
+                        ? detailOverlay.findViewById(9104) : null;
+                    if (pb != null) { pb.requestFocus(); return true; }
+                }
                 if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER
                         && keyCode != android.view.KeyEvent.KEYCODE_ENTER
                         && keyCode != android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
@@ -2985,14 +3036,11 @@ public class BeeCatalogActivity extends Activity {
             if (dash >= 0 && epName.length() > dash + 3) epName = epName.substring(dash + 3);
             if (epName.toLowerCase(Locale.ROOT).contains("epis")) epName = "";
             if (epName.matches("(?i)S\\d{1,2}E\\d{1,3}")) epName = "";
-            holder.title.setText("E" + ep.num
-                + (epName.isEmpty() ? "" : "  —  " + epName));
-            if (ep.plot != null && !ep.plot.isEmpty()) {
-                holder.plot.setText(ep.plot);
-                holder.plot.setVisibility(View.VISIBLE);
-            } else {
-                holder.plot.setVisibility(View.GONE);
-            }
+            if (epName.isEmpty()) epName = "Epis\u00F3dio " + ep.num;
+            holder.title.setText("E" + ep.num + "  \u2014  " + epName);
+            holder.plot.setText(ep.plot != null && !ep.plot.isEmpty()
+                ? ep.plot : "Temporada " + ep.season + " \u2022 Epis\u00F3dio " + ep.num);
+            holder.plot.setVisibility(View.VISIBLE);
             String key = detailItem != null ? epKey(detailItem.id, ep) : "";
             boolean done = BeeNativeStore.isEpisodeWatched(watched(), key);
             JSONObject wo = watched().optJSONObject(key);
@@ -3017,10 +3065,10 @@ public class BeeCatalogActivity extends Activity {
                     if (mins > 0) durTxt = mins + " min";
                 } catch (Exception ignored) { durTxt = ep.duration.trim(); }
             }
-            holder.meta.setText((durTxt.isEmpty() ? "" : durTxt)
-                + (status.isEmpty() ? "" : (durTxt.isEmpty() ? "" : "    •    ") + status));
-            holder.meta.setVisibility(holder.meta.getText().length() == 0
-                ? View.GONE : View.VISIBLE);
+            if (durTxt.isEmpty()) durTxt = "T" + ep.season + " E" + ep.num;
+            holder.meta.setText(durTxt
+                + (status.isEmpty() ? "" : "    \u2022    " + status));
+            holder.meta.setVisibility(View.VISIBLE);
             holder.meta.setTextColor(done ? Color.parseColor("#4ADE80")
                 : wpos > 30 ? 0xFFFFC400 : 0xFFBDBDBD);
             holder.itemView.setAlpha(done ? 0.72f : 1f);
